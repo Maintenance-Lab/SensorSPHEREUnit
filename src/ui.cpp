@@ -144,7 +144,7 @@ lv_obj_t *create_button(lv_obj_t *parent, const char *text, int x_offset, int y_
 // Global variable to store a reference to the main screen
 lv_obj_t *main_screen = NULL;        // Overview
 lv_obj_t *init_screen = NULL;        // Shown on start, allows the user to select single sensor or multiplexer
-lv_obj_t *multiplexer_screen = NULL; // Allows the user to specify which
+lv_obj_t *grid_screen = NULL; // Allows the user to specify which
 
 // Event handler for the "Back" button
 void back_btn_event_handler(lv_event_t *e) {
@@ -180,7 +180,7 @@ static void grid_screen_btn_event_handler(lv_event_t *e) {
 static lv_style_t style_screen;
 static lv_style_t style_button;
 
-void initStyles() {
+void setupStyles() {
   lv_style_init(&style_screen);
   lv_style_set_bg_color(&style_screen, lv_color_make(50, 50, 50));
 
@@ -191,26 +191,44 @@ void initStyles() {
   lv_style_set_radius(&style_button, 5);
 }
 
-void initializeScreen(lv_obj_t*& screen) {
+void setupScreen(lv_obj_t*& screen) {
   screen = lv_obj_create(NULL);
   addHeaderToScreen(screen);
   lv_obj_add_style(screen, &style_screen, LV_PART_MAIN);
 }
 
-void createInitScreen() {
-  initializeScreen(init_screen);
+void setupInitScreen() {
+  setupScreen(init_screen);
 
   auto buttonWidth = (WIDTH / 2) - (BORDER * 1.5f);
   auto buttonHeight = HEIGHT - HEADER_HEIGHT - (BORDER * 2);
   auto singleSensorButton = create_button(init_screen, "Single\nsensor", BORDER, HEADER_HEIGHT + BORDER, buttonWidth, buttonHeight, &style_button);
   auto multiplexerButton = create_button(init_screen, "Multiplexer", WIDTH / 2 + BORDER / 2, HEADER_HEIGHT + BORDER, buttonWidth, buttonHeight, &style_button);
 
-  lv_obj_add_event_cb(singleSensorButton, [](lv_event_t *e){detectSensors(SensorType::SINGLE);}, LV_EVENT_CLICKED, NULL);
-  lv_obj_add_event_cb(multiplexerButton, [](lv_event_t *e){detectSensors(SensorType::MULTIPLEXER);}, LV_EVENT_CLICKED, NULL);
+  lv_obj_add_event_cb(singleSensorButton, [](lv_event_t *e){discoverAndRegisterSensors();}, LV_EVENT_CLICKED, NULL);
+  lv_obj_add_event_cb(multiplexerButton, [](lv_event_t *e){discoverAndRegisterSensors();}, LV_EVENT_CLICKED, NULL);
 }
 
-void createUI() {
-  initializeScreen(main_screen);
+// Modify create_grid_screen to display sensor names
+void setupSensorScreen(std::vector<std::string> sensorNames, bool multiplexerConnected) {
+  setupScreen(grid_screen);
+
+  int sensorsCount = 0;
+  if (multiplexerConnected) {
+    // If a multiplexer is connected, count all the sensors
+    sensorsCount = sensorNames.size();
+  } else {
+    // If no multiplexer is connected, count only if at least one sensor is present
+    sensorsCount = sensorNames.size() > 0 ? 1 : 0;
+  }  
+  for (int i = 0; i < sensorsCount; ++i) {
+    create_button(grid_screen, sensorNames[i].c_str(), 10, 50 + i*60, 300, 50, &style_button);
+  }
+  lv_scr_load(grid_screen);
+}
+
+void setupMainScreen() {
+  setupScreen(main_screen);
 
   create_button(main_screen, "Placeholder", 10, 50, 100, 50, &style_button);
 
@@ -220,15 +238,15 @@ void createUI() {
 
 rowin::PeriodicExecutor batteryRefresh(30000, updateBattery);
 
-void intializeUI() {
+void setupUserInterface() {
   initializeLV();
-  initStyles();
-  createUI();
-  createInitScreen();
+  setupStyles();
+  setupMainScreen();
+  setupInitScreen();
   lv_scr_load(init_screen);
 }
 
-void updateUI() {
+void updateUserInterface() {
   lv_timer_handler();
   batteryRefresh.update();
 }

@@ -1,7 +1,6 @@
 #include "client.h"
 #include "ClosedCube_TCA9548A.h"
-#include "bottomWrapper.h"
-#include "devices.h"
+#include "sensors.h"
 #include "ui.h"
 #include <M5Core2.h>
 #include <vector>
@@ -9,29 +8,27 @@
 namespace core2client {
 #define UART_BAUD 9600
 
-BottomWrapper bottom;
 ClosedCube::Wired::TCA9548A multiplexer;
 bool isUsingMultiplexer = false;
-
-void setup() {
-  M5.begin(true, true, true, true);
-  Serial.begin(UART_BAUD);
-  multiplexer.address(TCA9548A_I2C_ADDRESS);
-  intializeUI();
-  bottom.startup_lights();
-}
-
-void printAddress(uint8_t address) {
-  Serial.print("0x");
-  if (address < 0x10) {
-    Serial.print("0");
-  }
-  Serial.println(address, HEX);
-}
-
 std::vector<std::unique_ptr<Sensor>> connectedSensors;
 
-void printConnectedDevices() {
+std::vector<std::string>
+getSensorNames(const std::vector<std::unique_ptr<Sensor>> &sensors) {
+  std::vector<std::string> names;
+  Serial.print(sensors.size());
+  for (const auto &sensor : sensors) {
+    Serial.print(sensor->getName().c_str());
+    if (sensor->getChannel() == 0) {
+      names.push_back(sensor->getName());
+    } else {
+      names.push_back(sensor->getName() + std::string(":") +
+                      std::to_string(sensor->getChannel()));
+    }
+  }
+  return names;
+}
+
+void printConnectedSensors() {
   if (connectedSensors.size() == 0) {
     Serial.println("No sensors detected");
   }
@@ -44,10 +41,9 @@ void printConnectedDevices() {
     Serial.print(" Sensor name: ");
     Serial.println(getDeviceName(sensor->m_address).c_str());
   }
-  SensorFactory::createDevice(0x70, 0);
 }
 
-void checkAllAddressesForSensors() {
+void scanI2CAddressesForSensors(uint8_t channel) {
   uint8_t returnCode = 0;
   uint8_t address;
 
@@ -56,33 +52,46 @@ void checkAllAddressesForSensors() {
     returnCode = Wire.endTransmission();
 
     if (returnCode == 0) {
-      // connectedSensors.emplace_back(address, channel);
+      auto sensor = SensorFactory::createDevice(address, channel);
+      if (sensor != nullptr) {
+        connectedSensors.push_back(std::move(sensor));
+      }
     }
   }
 }
 
-void detectSensors(SensorType sensorType) {
+void discoverAndRegisterSensors() {
   connectedSensors.clear();
 
-  TCA9548A tca(0x70);
+  PaHUB tca(0x70);
   isUsingMultiplexer = tca.testConnection();
+
   if (isUsingMultiplexer) {
     uint8_t returnCode = 0;
     for (uint8_t channel = 0; channel < TCA9548A_MAX_CHANNELS; channel++) {
       returnCode = multiplexer.selectChannel(channel);
       if (returnCode == 0) {
-        checkAllAddressesForSensors();
+        scanI2CAddressesForSensors(channel);
       }
     }
   } else {
-    checkAllAddressesForSensors();
+    scanI2CAddressesForSensors(0);
   }
-  printConnectedDevices();
+  printConnectedSensors();
+}
+
+void setup() {
+  M5.begin(true, true, true, true);
+  Serial.begin(UART_BAUD);
+  multiplexer.address(TCA9548A_I2C_ADDRESS);
+  setupUserInterface();
+  discoverAndRegisterSensors();
+  setupSensorScreen(getSensorNames(connectedSensors), isUsingMultiplexer);
 }
 
 void loop() {
   M5.update();
-  updateUI();
+  updateUserInterface();
   delay(5);
 }
 } // namespace core2client
