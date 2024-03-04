@@ -1,6 +1,8 @@
 #pragma once
+#include "ClosedCube_SHT31D.h"
 #include "rowin.h"
 #include <Wire.h>
+#include <map>
 #include <string>
 #include <unordered_map>
 
@@ -15,22 +17,6 @@ namespace core2client {
 #define TCA9548A_I2C_ADDRESS 0x70
 #define UNK2_ADDRESS 0x38
 #define UNK3_ADDRESS 0x51
-
-// Map of I2C device addresses to device names
-const std::unordered_map<uint32_t, std::string> deviceAddresses = {
-    {0x29, "VL53L0X"}, {0x23, "BH1750FVI"}, {0x33, "MLX90640"},
-    {0x40, "SHT30"},                      // Same module as QMP6988
-    {0x68, "MPU6886"}, {0x70, "QMP6988"}, // Same module as SHT30
-    {0x34, "AXP192"},  {0x38, "UNK2"},      {0x51, "UNK3"}};
-
-std::string getDeviceName(uint32_t address) {
-  auto it = deviceAddresses.find(address);
-  if (it != deviceAddresses.end()) {
-    return it->second;
-  } else {
-    return "UNKNOWN";
-  }
-}
 
 class Sensor {
 public:
@@ -96,65 +82,127 @@ public:
     }
 
     // Request 1 byte from the device
-    if (Wire.requestFrom((uint8_t)0x70, (uint8_t)1) != 1) {
+    if (Wire.requestFrom((uint8_t)m_address, (uint8_t)1) != 1) {
       return false;
     }
-    uint8_t chipId;
-    // Read the chip ID
-    try {
-      chipId = Wire.read();
-    } catch (...) {
-      return false;
-    }
+
+    // Read the byte received, which is the chip ID in this case
+    uint8_t chipId = Wire.read();
+
+    // Return true if the chip ID matches the expected value, false otherwise
     return chipId == QMP6988_CHIP_ID_VALUE;
   }
 };
 
 class SHT30 : public Sensor {
+private:
+  ClosedCube_SHT31D device;
+
 public:
-  SHT30(uint8_t address, uint8_t channel = 0) : Sensor(address, channel) {}
+  SHT30(uint8_t address, uint8_t channel = 0) : Sensor(address, channel) {
+    device.begin(address);
+  }
+
   ~SHT30() override {}
 
   std::string getName() const override { return "SHT30"; }
 
-  bool testConnection() override {
-    Wire.beginTransmission(m_address);
-    Wire.write(0x2C); // One of the commands for high repeatability measurement
-    Wire.write(0x06); // without clock stretching as an example
-    if (Wire.endTransmission() == 0) {
-      // Assuming the sensor is ready if we can write to it successfully
-      return true;
+  void printResult(String text, SHT31D result) {
+    if (result.error == SHT3XD_NO_ERROR) {
+      Serial.print(text);
+      Serial.print(": T=");
+      Serial.print(result.t);
+      Serial.print("C, RH=");
+      Serial.print(result.rh);
+      Serial.println("%");
+    } else {
+      Serial.print(text);
+      Serial.print(": [ERROR] Code #");
+      Serial.println(result.error);
     }
-    return false;
+  }
+
+  bool testConnection() override {
+    return device.readSerialNumber() != SHT3XD_NO_ERROR;
+    //printResult("ClockStrech Mode",
+    //            device.readTempAndHumidity(SHT3XD_REPEATABILITY_LOW,
+    //                                       SHT3XD_MODE_CLOCK_STRETCH, 50));
+    //printResult("Pooling Mode",
+    //            device.readTempAndHumidity(SHT3XD_REPEATABILITY_HIGH,
+    //                                       SHT3XD_MODE_POLLING, 50));
   }
 };
 
-class SensorFactory {
+using SensorFactory = std::function<std::unique_ptr<Sensor>(uint8_t chan)>;
+
+class SensorRegistry {
 public:
+  static void registerFactory(uint8_t addr, SensorFactory factory) {
+    getRegistry()[addr].push_back(factory);
+  }
+
+  static std::map<uint8_t, std::vector<SensorFactory>> &getRegistry() {
+    static std::map<uint8_t, std::vector<SensorFactory>> registry;
+    return registry;
+  }
+
+  template <typename SensorType> static void registerSensor(uint8_t addr) {
+    registerFactory(addr, [addr](uint8_t chan) -> std::unique_ptr<Sensor> {
+      return std::unique_ptr<Sensor>(new SensorType(addr, chan));
+    });
+  }
+
+  // Define new Sensors here
+  static void initialize() {
+    registerSensor<SHT30>(0x44);
+    registerSensor<QMP6988>(0x70);
+  }
+
   static std::unique_ptr<Sensor> createDevice(uint8_t addr, uint8_t chan) {
-    switch (addr) {
-    case 0x44: {
-      std::unique_ptr<SHT30> s1(new SHT30(0x44));
-      if (s1->testConnection()) {
-        return std::move(s1);
+    auto it = SensorRegistry::getRegistry().find(addr);
+    if (it != SensorRegistry::getRegistry().end()) {
+      for (auto &factory : it->second) {
+        std::unique_ptr<Sensor> sensor = factory(chan);
+        Serial.print("Testing sensor ");
+        Serial.println(sensor->getName().c_str());
+        if (sensor->testConnection()) {
+          Serial.println("Sensor connected");
+          return sensor;
+        } else {
+          Serial.println("Sensor not connected");
+        }
       }
-    } break;
-    case 0x70: {
-      std::unique_ptr<QMP6988> s1(new QMP6988(0x70));
-      if (s1->testConnection()) {
-        return std::move(s1);
-      }
-
-      // std::unique_ptr<PaHUB> s2(new PaHUB(0x70)); //This is not actually a
-      // sensor if(s2->testConnection()) {
-      //  return std::move(s2);
-      //}
-
-      break; // Break is needed to exit the switch statement
-    }
     }
     return nullptr;
   }
 };
+// class SensorFactory {
+// public:
+//  static std::unique_ptr<Sensor> createDevice(uint8_t addr, uint8_t chan) {
+//    switch (addr) {
+//    case 0x44: {
+//      std::unique_ptr<SHT30> s1(new SHT30(0x44));
+//      if (s1->testConnection()) {
+//        return std::move(s1);
+//      }
+//    } break;
+//    case 0x70: {
+//      std::unique_ptr<QMP6988> s1(new QMP6988(0x70));
+//      if (s1->testConnection()) {
+//        return std::move(s1);
+//      }
+//
+//      // std::unique_ptr<PaHUB> s2(new PaHUB(0x70)); //This is not actually
+//      a
+//      // sensor if(s2->testConnection()) {
+//      //  return std::move(s2);
+//      //}
+//
+//      break; // Break is needed to exit the switch statement
+//    }
+//    }
+//    return nullptr;
+//  }
+//};
 
 } // namespace core2client

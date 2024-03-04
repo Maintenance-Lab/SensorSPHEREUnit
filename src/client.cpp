@@ -39,7 +39,7 @@ void printConnectedSensors() {
     Serial.print(" Sensor channel: ");
     Serial.print(sensor->m_channel);
     Serial.print(" Sensor name: ");
-    Serial.println(getDeviceName(sensor->m_address).c_str());
+    Serial.println(sensor->getName().c_str());
   }
 }
 
@@ -52,7 +52,9 @@ void scanI2CAddressesForSensors(uint8_t channel) {
     returnCode = Wire.endTransmission();
 
     if (returnCode == 0) {
-      auto sensor = SensorFactory::createDevice(address, channel);
+      Serial.print("Detected sensor at address 0x");
+      Serial.println(address, HEX);
+      auto sensor = SensorRegistry::createDevice(address, channel);
       if (sensor != nullptr) {
         connectedSensors.push_back(std::move(sensor));
       }
@@ -65,7 +67,8 @@ void discoverAndRegisterSensors() {
 
   PaHUB tca(0x70);
   isUsingMultiplexer = tca.testConnection();
-
+  Serial.print("IsUsingMultiplexer: ");
+  Serial.println(isUsingMultiplexer);
   if (isUsingMultiplexer) {
     uint8_t returnCode = 0;
     for (uint8_t channel = 0; channel < TCA9548A_MAX_CHANNELS; channel++) {
@@ -81,6 +84,7 @@ void discoverAndRegisterSensors() {
 }
 
 void setup() {
+  SensorRegistry::initialize();
   M5.begin(true, true, true, true);
   Serial.begin(UART_BAUD);
   multiplexer.address(TCA9548A_I2C_ADDRESS);
