@@ -1,9 +1,9 @@
-#include "ui.h"
 #include "M5Core2.h"
-#include "rowin.h"
 #include "client.h"
+#include "ui.h"
+#include "periodicExecutor.h"
 
-namespace core2client {
+namespace Core2Client {
 #define LV_HOR_RES_MAX 320
 #define LV_VER_RES_MAX 240
 #define WIDTH LV_HOR_RES_MAX
@@ -236,7 +236,7 @@ void setupMainScreen() {
   lv_obj_add_event_cb(nav_button, grid_screen_btn_event_handler, LV_EVENT_CLICKED, NULL);
 }
 
-rowin::PeriodicExecutor batteryRefresh(30000, updateBattery);
+PeriodicExecutor batteryRefresh(30000, updateBattery);
 
 void setupUserInterface() {
   initializeLV();
@@ -250,4 +250,4 @@ void updateUserInterface() {
   lv_timer_handler();
   batteryRefresh.update();
 }
-} // namespace core2client
+} // namespace Core2Client

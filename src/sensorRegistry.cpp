@@ -1,0 +1,27 @@
+#include "sensorRegistry.h"
+
+std::map<uint8_t, std::vector<SensorFactory>>& SensorRegistry::getRegistry() {
+    return registry;
+}
+
+void SensorRegistry::registerFactory(uint8_t address, SensorFactory factory) {
+    getRegistry()[address].push_back(factory);
+}
+
+void SensorRegistry::initialize() {
+    registerSensor<SHT30>(SHT30_ADDRESS);
+    registerSensor<QMP6988>(QMP6988_ADDRESS);
+}
+
+std::unique_ptr<Sensor> SensorRegistry::createSensorFromAddress(uint8_t address, uint8_t chan) {
+    auto it = getRegistry().find(address);
+    if (it != getRegistry().end()) {
+        for (auto& factory : it->second) {
+            auto sensor = factory(chan);
+            if (sensor->testConnection()) {
+                return sensor;
+            }
+        }
+    }
+    return nullptr;
+}

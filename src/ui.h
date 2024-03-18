@@ -3,7 +3,7 @@
 #include <vector>
 #include <string>
 
-namespace core2client {
+namespace Core2Client {
 void setupSensorScreen(std::vector<std::string> sensorNames, bool multiplexerConnected);
 void setupUserInterface();
 void updateUserInterface();
