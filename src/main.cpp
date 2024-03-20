@@ -1,9 +1,7 @@
 #include "client.h"
 
-void setup(){
-  Core2Client::setup();
-}
+Core2Client::Client client;
 
-void loop(){
-  Core2Client::loop();
-}
+void setup() { client.setup(); }
+
+void loop() { client.loop(); }

@@ -1,24 +1,24 @@
 #include "sensorManager.h"
-#include "sensorRegistry.h"
-#include "logging.h"
 #include "client.h"
+#include "logging.h"
+#include "sensorRegistry.h"
 
 namespace Core2Client {
-#define TCA9548A_I2C_ADDRESS 0x70 // Adjust this value based on your TCA9548A's actual I2C address
+#define TCA9548A_I2C_ADDRESS 0x70 
 
-bool SensorManager::getIsUsingMultiplexer() const { return isUsingMultiplexer; }
+bool SensorManager::getIsUsingMultiplexer() const { return m_isUsingMultiplexer; }
 
 void SensorManager::discoverAndRegisterSensors() {
-    connectedSensors.clear();
+    m_connectedSensors.clear();
 
     PaHUB tca(0x70);
-    isUsingMultiplexer = tca.testConnection();
+    m_isUsingMultiplexer = tca.testConnection();
     LOG("IsUsingMultiplexer: ");
-    LOGLN(isUsingMultiplexer);
+    LOGLN(m_isUsingMultiplexer);
 
-    if (isUsingMultiplexer) {
+    if (m_isUsingMultiplexer) {
         for (uint8_t channel = 0; channel < TCA9548A_MAX_CHANNELS; channel++) {
-            if (multiplexer.selectChannel(channel) == 0) {
+            if (m_multiplexer.selectChannel(channel) == 0) {
                 detectI2CSensors(channel);
             }
         }
@@ -28,40 +28,28 @@ void SensorManager::discoverAndRegisterSensors() {
     serialPrintAvailableSensors();
 }
 
-std::vector<std::string> SensorManager::getSensorNames() {
-    std::vector<std::string> names;
-    for (const auto& sensor : connectedSensors) {
-        std::string name = sensor->getName();
-        if (sensor->getChannel() != 0) {
-            name += ":" + std::to_string(sensor->getChannel());
-        }
-        names.push_back(name);
-    }
-    return names;
-}
-
 void SensorManager::detectI2CSensors(uint8_t channel) {
     for (uint8_t address = 0x01; address < 0x7F; address++) {
         Wire.beginTransmission(address);
         if (Wire.endTransmission() == 0) {
             LOG("Detected sensor at address 0x");
             LOGLN(address, HEX);
-            auto sensor = sensorRegistry.createSensorFromAddress(address, channel);
+            auto sensor = m_sensorRegistry.createSensorFromAddress(address, channel);
             if (sensor != nullptr) {
-                connectedSensors.push_back(std::move(sensor));
+                m_connectedSensors.push_back(std::move(sensor));
             }
         }
     }
 }
 
 void SensorManager::serialPrintAvailableSensors() {
-    if (connectedSensors.empty()) {
+    if (m_connectedSensors.empty()) {
         LOGLN("No sensors detected");
         return;
     }
 
     LOGLN("Available sensors:");
-    for (const auto& sensor : connectedSensors) {
+    for (const auto& sensor : m_connectedSensors) {
         LOG("Sensor address: 0x");
         LOG(sensor->m_address, HEX);
         LOG(" Sensor channel: ");

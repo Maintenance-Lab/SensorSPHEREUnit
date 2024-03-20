@@ -3,29 +3,29 @@
 #include "ClosedCube_TCA9548A.h"
 #include "sensor.h"
 #include "sensorRegistry.h"
-#include <vector>
-#include <string>
 #include <memory>
+#include <string>
+#include <vector>
 
 namespace Core2Client {
 #define TCA9548A_I2C_ADDRESS 0x70
 
 class SensorManager {
-public:
+  public:
     // TODO: define own functionality for multiplexer (TCA9548A) in PaHUB
-    SensorManager() : multiplexer(TCA9548A_I2C_ADDRESS), isUsingMultiplexer(false) {
-        sensorRegistry.initialize();
-     }
+    SensorManager() : m_multiplexer(TCA9548A_I2C_ADDRESS), m_isUsingMultiplexer(false) {
+        m_sensorRegistry.initialize();
+    }
 
     void discoverAndRegisterSensors();
     bool getIsUsingMultiplexer() const;
-    std::vector<std::string> getSensorNames();
+    const std::vector<std::unique_ptr<Sensor>>& getConnectedSensors() const { return m_connectedSensors; }
 
-private:
-    SensorRegistry sensorRegistry;
-    ClosedCube::Wired::TCA9548A multiplexer;
-    bool isUsingMultiplexer;
-    std::vector<std::unique_ptr<Sensor>> connectedSensors;
+  private:
+    SensorRegistry m_sensorRegistry;
+    ClosedCube::Wired::TCA9548A m_multiplexer;
+    bool m_isUsingMultiplexer;
+    std::vector<std::unique_ptr<Sensor>> m_connectedSensors;
 
     void detectI2CSensors(uint8_t channel);
     void serialPrintAvailableSensors();

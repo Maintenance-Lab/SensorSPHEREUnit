@@ -1,8 +1,8 @@
 #include "sensorRegistry.h"
 
-std::map<uint8_t, std::vector<SensorFactory>>& SensorRegistry::getRegistry() {
-    return registry;
-}
+namespace Core2Client {
+
+std::map<uint8_t, std::vector<SensorFactory>>& SensorRegistry::getRegistry() { return m_registry; }
 
 void SensorRegistry::registerFactory(uint8_t address, SensorFactory factory) {
     getRegistry()[address].push_back(factory);
@@ -25,3 +25,4 @@ std::unique_ptr<Sensor> SensorRegistry::createSensorFromAddress(uint8_t address,
     }
     return nullptr;
 }
+} // namespace Core2Client

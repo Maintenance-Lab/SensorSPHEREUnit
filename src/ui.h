@@ -1,10 +1,13 @@
 #pragma once
-#include "lvgl.h"
-#include <vector>
+#include <memory>
 #include <string>
+#include <vector>
 
 namespace Core2Client {
-void setupSensorScreen(std::vector<std::string> sensorNames, bool multiplexerConnected);
-void setupUserInterface();
+
+class Client;
+
+void populateSensorScreen(Client* client);
+void setupUserInterface(Client* client);
 void updateUserInterface();
-}
+} // namespace Core2Client
