@@ -9,8 +9,9 @@ void SensorRegistry::registerFactory(uint8_t address, SensorFactory factory) {
 }
 
 void SensorRegistry::initialize() {
-    registerSensor<SHT30>(SHT30_ADDRESS);
-    registerSensor<QMP6988>(QMP6988_ADDRESS);
+    registerSensor<SHT30>(SHT30_SENSOR_ADDRESS);
+    registerSensor<QMP6988>(QMP6988_SENSOR_ADDRESS);
+    registerSensor<MPU6886>(MPU6886_SENSOR_ADDRESS);
 }
 
 std::unique_ptr<Sensor> SensorRegistry::createSensorFromAddress(uint8_t address, uint8_t chan) {
