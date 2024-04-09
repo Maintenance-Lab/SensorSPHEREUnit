@@ -6,19 +6,25 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "periodicExecutor.h"
 
 namespace Core2Client {
 #define TCA9548A_I2C_ADDRESS 0x70
 
 class SensorManager {
   public:
+    PeriodicExecutor pe;
+
     // TODO: define own functionality for multiplexer (TCA9548A) in PaHUB
-    SensorManager() : m_multiplexer(TCA9548A_I2C_ADDRESS), m_isUsingMultiplexer(false) {
+    SensorManager()
+        : m_multiplexer(TCA9548A_I2C_ADDRESS), m_isUsingMultiplexer(false), pe(1000, [this]() { gatherData(); }) {
         m_sensorRegistry.initialize();
     }
 
     void discoverAndRegisterSensors();
     bool getIsUsingMultiplexer() const;
+    void gatherDataLoop();
+    void gatherData();
     const std::vector<std::unique_ptr<Sensor>>& getConnectedSensors() const { return m_connectedSensors; }
 
   private:

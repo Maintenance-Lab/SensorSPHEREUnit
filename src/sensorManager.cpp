@@ -1,10 +1,11 @@
 #include "sensorManager.h"
-#include "client.h"
+#include "core2client.h"
 #include "logging.h"
 #include "sensorRegistry.h"
+#include "periodicExecutor.h"
 
 namespace Core2Client {
-#define TCA9548A_I2C_ADDRESS 0x70 
+#define TCA9548A_I2C_ADDRESS 0x70
 
 bool SensorManager::getIsUsingMultiplexer() const { return m_isUsingMultiplexer; }
 
@@ -59,4 +60,16 @@ void SensorManager::serialPrintAvailableSensors() {
     }
 }
 
+
+void SensorManager::gatherDataLoop() {
+    pe.update();
+}
+
+void SensorManager::gatherData(){
+        for (auto& sensor : m_connectedSensors) {
+        if (m_multiplexer.selectChannel(sensor->getChannel()) == 0) {
+            sensor->gatherDataLoop();
+        }
+    }
+}
 } // namespace Core2Client

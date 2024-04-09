@@ -1,13 +1,14 @@
 #pragma once
 
 #include <Arduino.h>
+#include <functional>
 
 namespace Core2Client {
 
 // Executes a function at the given interval
 class PeriodicExecutor {
   public:
-    PeriodicExecutor(unsigned long interval, void (*function)())
+    PeriodicExecutor(unsigned long interval, std::function<void()> function)
         : m_interval(interval), m_lastTime(0), m_function(function) {}
 
     void update() {
@@ -21,6 +22,6 @@ class PeriodicExecutor {
   private:
     unsigned long m_interval;
     unsigned long m_lastTime;
-    void (*m_function)();
-};
+    std::function<void()> m_function; 
+    };
 } // namespace Core2Client

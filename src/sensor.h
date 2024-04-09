@@ -17,8 +17,9 @@ class Sensor {
 
     virtual bool testConnection() = 0;
     virtual std::string getName() const = 0;
+    virtual uint8_t getAddress() const = 0;
+    virtual void gatherDataLoop() = 0;
 
-    uint8_t getAddress() const { return m_address; }
     uint8_t getChannel() const { return m_channel; }
 };
 } // namespace Core2Client

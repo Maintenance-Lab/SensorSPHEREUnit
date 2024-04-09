@@ -1,6 +1,6 @@
 #include "ui.h"
 #include "M5Core2.h"
-#include "client.h"
+#include "core2client.h"
 #include "lvgl.h"
 #include "periodicExecutor.h"
 #include "sensorManager.h"
@@ -51,11 +51,11 @@ void readTouchpad(lv_indev_drv_t* drv, lv_indev_data_t* data) {
 void initializeLV() {
     lv_init();
 
-    static lv_color_t buf1[(LV_HOR_RES_MAX * LV_VER_RES_MAX) / 10]; // Buffer for 1/10 screen size
-    static lv_color_t buf2[(LV_HOR_RES_MAX * LV_VER_RES_MAX) / 10]; // Optional second buffer
+    static lv_color_t buf1[(LV_HOR_RES_MAX * LV_VER_RES_MAX) / 12]; // Buffer for 1/10 screen size
+    static lv_color_t buf2[(LV_HOR_RES_MAX * LV_VER_RES_MAX) / 12]; // Optional second buffer
 
     // Initialize display buffer
-    lv_disp_draw_buf_init(&draw_buf, buf1, buf2, (LV_HOR_RES_MAX * LV_VER_RES_MAX) / 10);
+    lv_disp_draw_buf_init(&draw_buf, buf1, buf2, (LV_HOR_RES_MAX * LV_VER_RES_MAX) / 12);
 
     display = &M5.Lcd;
 
@@ -167,30 +167,6 @@ void back_btn_event_handler(lv_event_t* e) {
     }
 }
 
-// Function to create a new screen with a grid of buttons
-void create_grid_screen() {
-    lv_obj_t* grid_screen = lv_obj_create(NULL); // Create a new screen object
-    lv_scr_load(grid_screen);                    // Load the new screen
-
-    // Style and button creation code for the grid...
-
-    // Create a "Back" button
-    static lv_style_t style_back_button;
-    lv_style_init(&style_back_button);
-    lv_style_set_bg_color(&style_back_button, lv_color_white());
-    lv_style_set_text_color(&style_back_button, lv_color_black());
-    lv_style_set_border_width(&style_back_button, 2);
-    lv_style_set_radius(&style_back_button, 5);
-
-    lv_obj_t* back_button = create_button(grid_screen, "Back", 10, 200, 100, 50, &style_back_button);
-    lv_obj_add_event_cb(back_button, back_btn_event_handler, LV_EVENT_CLICKED, NULL);
-}
-
-// Event handler for the button to navigate to the grid screen
-static void grid_screen_btn_event_handler(lv_event_t* e) {
-    create_grid_screen(); // Call the function to create and switch to the grid screen
-}
-
 static lv_style_t style_screen;
 static lv_style_t style_button;
 
@@ -227,23 +203,6 @@ static void sensorManagerDiscoverAndRegisterSensors(lv_event_t* e) {
 
 void setupInitScreen(Client* client) {
     setupScreen(init_screen);
-
-    auto buttonWidth = (WIDTH / 2) - (BORDER * 1.5f);
-    auto buttonHeight = HEIGHT - HEADER_HEIGHT - (BORDER * 2);
-    auto singleSensorButton = create_button(init_screen, "Single\nsensor", BORDER, HEADER_HEIGHT + BORDER, buttonWidth,
-                                            buttonHeight, &style_button);
-    auto multiplexerButton = create_button(init_screen, "Multiplexer", WIDTH / 2 + BORDER / 2, HEADER_HEIGHT + BORDER,
-                                           buttonWidth, buttonHeight, &style_button);
-
-    lv_obj_add_event_cb(singleSensorButton, sensorManagerDiscoverAndRegisterSensors, LV_EVENT_CLICKED,
-                        &client->getSensorManager());
-    lv_obj_add_event_cb(multiplexerButton, sensorManagerDiscoverAndRegisterSensors, LV_EVENT_CLICKED,
-                        &client->getSensorManager());
-}
-
-void setupSensorScreen() {
-    // setupScreen(grid_screen);
-    // lv_scr_load(grid_screen);
 }
 
 // Modify create_grid_screen to display sensor names
@@ -252,11 +211,7 @@ void populateSensorScreen(Client* client) {
     setupScreen(grid_screen);
 
     for (int i = 0; i < client->getSensorManager().getConnectedSensors().size(); ++i) {
-        auto button = create_button(grid_screen, "", 10, 50 + i * 60, 300, 50, &style_button);
-        lv_obj_t* label = lv_label_create(button); // Make the button the parent of the label
-        lv_label_set_text(label,
-                          client->getSensorManager().getConnectedSensors()[i]->getName().c_str()); // Set initial text
-        lv_obj_center(label); // Center the label on the button
+        auto button = create_button(grid_screen, client->getSensorManager().getConnectedSensors()[i]->getName().c_str(), 10, 50 + i * 60, 300, 50, &style_button);
 
         lv_obj_add_event_cb(
             button,
@@ -276,11 +231,6 @@ void populateSensorScreen(Client* client) {
 
 void setupMainScreen() {
     setupScreen(main_screen);
-
-    create_button(main_screen, "Placeholder", 10, 50, 100, 50, &style_button);
-
-    lv_obj_t* nav_button = create_button(main_screen, "Go to Grid", 120, 50, 100, 50, &style_button);
-    lv_obj_add_event_cb(nav_button, grid_screen_btn_event_handler, LV_EVENT_CLICKED, NULL);
 }
 
 PeriodicExecutor batteryRefresh(30000, updateBattery);
@@ -290,7 +240,6 @@ void setupUserInterface(Client* client) {
     setupStyles();
     setupMainScreen();
     setupInitScreen(client);
-    setupSensorScreen();
     lv_scr_load(init_screen);
 }
 

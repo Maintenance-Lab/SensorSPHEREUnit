@@ -19,9 +19,6 @@ class SensorRegistry {
     // uint8_t VL53L0X_SENSOR_ADDRESS = 0x29;
     // uint8_t BH1750FVI_SENSOR_ADDRESS = 0x23;
     // uint8_t MLX90640_SENSOR_ADDRESS = 0x33;
-    uint8_t SHT30_SENSOR_ADDRESS = 0x44; // Same module as QMP6988
-    uint8_t MPU6886_SENSOR_ADDRESS = 0x68;
-    uint8_t QMP6988_SENSOR_ADDRESS = 0x70; // Same module as SHT30
     // uint8_t AXP192_SENSOR_ADDRESS = 0x34;
     // uint8_t TCA9548A_I2C_SENSOR_ADDRESS = 0x70;
     // uint8_t UNK2_SENSOR_ADDRESS = 0x38;
