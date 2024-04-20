@@ -6,6 +6,12 @@ namespace Core2Client {
 class Client {
   private:
     SensorManager m_sensorManager;
+bool screenOn = false;
+
+    /**
+     * Switches the LCD screen on or off based on button input.
+    */
+    void updateScreenState();
 
   public:
     /**

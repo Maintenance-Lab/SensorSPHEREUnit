@@ -27,8 +27,7 @@ void FileStorage::createFile(fs::FS& fs, const char* path) {
     file.close();
 }
 
-void FileStorage::appendFile(int index, const String& data) {
-    String path = createFileName(index);
+void FileStorage::appendFile(String path, const String& data) {
     if (!SD.exists(path.c_str())) {
         createFile(SD, path.c_str());
     }
@@ -38,6 +37,11 @@ void FileStorage::appendFile(int index, const String& data) {
         return;
     file.print(data);
     file.close();
+}
+
+void FileStorage::appendFile(int index, const String& data) {
+    String path = createFileName(index);
+    appendFile(path, data);
 }
 
 int FileStorage::countNumberOfFiles() {

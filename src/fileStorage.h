@@ -14,6 +14,7 @@ class FileStorage {
 
         // Appends data to a file, creating the file if it doesn't exist
         static void appendFile(int index, const String &message);
+        static void appendFile(String path, const String &message);
 
         // Counts the number of files in the root directory
         static int countNumberOfFiles();

@@ -19,6 +19,36 @@ static lv_disp_draw_buf_t draw_buf;
 static lv_disp_drv_t disp_drv;
 static lv_indev_drv_t indev_drv;
 static M5Display* display;
+std::string consoleContent;
+
+//KEYBOARD
+//static lv_obj_t* keyboard;
+//makeKeyboard();
+//mboxPassword = lv_textarea_create(grid_screen);
+//lv_obj_set_size(mboxPassword, 240 / 2, 40);
+//lv_textarea_set_placeholder_text(mboxPassword, "Password?");
+//lv_obj_add_event_cb(mboxPassword, text_input_event_cb, LV_EVENT_ALL, keyboard);
+//static void makeKeyboard() {
+//    keyboard = lv_keyboard_create(lv_scr_act());
+//    lv_obj_add_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
+//}
+//
+//static void text_input_event_cb(lv_event_t* e) {
+//    lv_event_code_t code = lv_event_get_code(e);
+//    lv_obj_t* ta = lv_event_get_target(e);
+//
+//    if (code == LV_EVENT_FOCUSED) {
+//        lv_obj_set_parent(keyboard, lv_scr_act());
+//        lv_obj_move_foreground(keyboard);
+//        lv_keyboard_set_textarea(keyboard, ta);
+//        lv_obj_clear_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
+//    }
+//
+//    if (code == LV_EVENT_DEFOCUSED) {
+//        lv_keyboard_set_textarea(keyboard, NULL);
+//        lv_obj_add_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
+//    }
+//}
 
 // Display flushing
 void flushDisplay(lv_disp_drv_t* disp, const lv_area_t* area, lv_color_t* color_p) {
@@ -193,11 +223,10 @@ static void sensorManagerDiscoverAndRegisterSensors(lv_event_t* e) {
     auto sensorManager = static_cast<SensorManager*>(lv_event_get_user_data(e));
     sensorManager->discoverAndRegisterSensors();
 }
-std::string consoleContent;
 
 Sensor* selectedSensor;
 void setupInitScreen(Client* client) { setupScreen(init_screen); }
-
+static lv_obj_t* mboxPassword;
 // Modify create_grid_screen to display sensor names
 void populateSensorScreen(Client* client) {
     setupScreen(grid_screen);
@@ -213,8 +242,8 @@ void populateSensorScreen(Client* client) {
                 lv_obj_t* label = lv_obj_get_child(e->target, NULL); // Get the label from the button
                 if (code == LV_EVENT_CLICKED) {
                     Sensor* sensor = (Sensor*)lv_obj_get_user_data(e->target);
-                    //Sensor* sensor = (Sensor*)e->user_data;
-                    //LOGLN(sensor->getName().c_str());
+                    // Sensor* sensor = (Sensor*)e->user_data;
+                    // LOGLN(sensor->getName().c_str());
                     selectedSensor = sensor;
                     consoleContent = "";
                     lv_scr_load(info_screen);
@@ -247,28 +276,26 @@ void setupInfoScreen(Client* client) {
 
     // Example of adding text to the console
     console_text = lv_label_create(console);
-    //lv_label_set_long_mode(console_text, LV_LABEL_LONG_SCROLL); // Set to scroll if text is too long
+    // lv_label_set_long_mode(console_text, LV_LABEL_LONG_SCROLL); // Set to scroll if text is too long
     lv_obj_add_style(console_text, &style_text_white, 0);
-    lv_obj_set_width(console_text, lv_pct(100));                // Ensure the label uses the full width of the console
+    lv_obj_set_width(console_text, lv_pct(100)); // Ensure the label uses the full width of the console
     lv_label_set_text(console_text, "Sensor debug information will appear here...");
 }
-
 
 void updateConsoleText(const std::string& newText) {
     lv_label_set_text(console_text, newText.c_str());
     lv_obj_scroll_to_view_recursive(console_text, LV_ANIM_ON); // Scroll to the bottom
 }
 
-void clearConsole(){
-    consoleContent = "";
-}
+void clearConsole() { consoleContent = ""; }
 
 void appendToConsole(const Sensor* sensor, const std::string& newText) {
-    if(sensor != selectedSensor) return;
+    if (sensor != selectedSensor)
+        return;
 
     // Append the new text
     consoleContent += "\n" + newText; // Add a newline before the new text
-    
+
     // Optional: Trim console content if it's too long
     const size_t MaxConsoleLength = 1000; // Maximum characters in console
     if (consoleContent.length() > MaxConsoleLength) {

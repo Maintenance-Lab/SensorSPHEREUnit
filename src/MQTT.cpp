@@ -1,4 +1,5 @@
 #include "MQTT.h"
+#include "periodicExecutor.h"
 
 namespace Core2Client {
 namespace MQTT {
@@ -6,29 +7,28 @@ const char* ssid = "Datalab_WIFI";
 const char* password = "SAM_ADMIN";
 const char* mqtt_server = "192.168.0.161";
 const int mqtt_port = 1883;
-//String MAC = "";
+// String MAC = "";
 
 WiFiClient espClient;
 PubSubClient client(espClient);
 String base_topic = "";
 
-void setupWifi() {
+enum ConnectionStatus { DISCONNECTED, WIFICONNECTED, MQTTCONNECTED };
+
+ConnectionStatus connectionStatus;
+
+void updateConnection();
+PeriodicExecutor updateConnectionExecutor(1000, updateConnection);
+
+void setupWifi() {}
+
+void initialize() {
     delay(10);
-    LOGLN("Connecting WIFI");
     WiFi.mode(WIFI_STA);
     WiFi.begin(ssid, password);
 
-    while (WiFi.status() != WL_CONNECTED) {
-        LOGLN("Connecting...");
-        delay(500);
-    }
-    LOGLN("WIFI connected!");
-}
-
-void initialize() {
     setupWifi();
     client.setServer(mqtt_server, mqtt_port);
-    // client.setCallback(callback);
     MAC = WiFi.macAddress();
     base_topic += "data/" + MAC + "/msg";
     LOGLN("MQTT Topic: " + base_topic);
@@ -44,25 +44,25 @@ void callback(char* topic, byte* payload, unsigned int length) {
     LOGLN();
 }
 
-void reConnect() {
-    while (!client.connected()) {
-        LOGLN("Attempting MQTT connection...");
-        if (client.connect(MAC.c_str(), "m5stack", "coolm5stack")) {
-            LOGLN("Success");
-            //client.subscribe("intopic");
-        } else {
-            LOG("failed, rc=");
-            LOGLN(client.state());
-            LOGLN("try again in 5 seconds");
-            delay(5000);
+void updateConnection() {
+    auto wifiStatus = WiFi.status();
+    if (wifiStatus != WL_CONNECTED)
+        connectionStatus = ConnectionStatus::DISCONNECTED;
+    else if (connectionStatus == ConnectionStatus::DISCONNECTED) {
+        connectionStatus = ConnectionStatus::WIFICONNECTED;
+    }
+
+    if (connectionStatus != ConnectionStatus::DISCONNECTED && !client.connected()) {
+        if (client.connect(MAC.c_str(), "m5stack", "coolm5stack")) { // Reconnected
+            connectionStatus = ConnectionStatus::MQTTCONNECTED;
+            client.setCallback(callback);
+            // client.subscribe("intopic");
         }
     }
 }
 
 void loop() {
-    if (!client.connected()) {
-        reConnect();
-    }
+    updateConnectionExecutor.update();
     client.loop();
 }
 

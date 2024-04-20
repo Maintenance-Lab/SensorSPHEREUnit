@@ -8,7 +8,7 @@
 
 namespace Core2Client {
 #define UI_TASK_STACK_SIZE 4096 // Adjust stack size as needed
-#define UI_TASK_PRIORITY 5 // Adjust task priority as needed
+#define UI_TASK_PRIORITY 5      // Adjust task priority as needed
 TinyGPSPlus gps;
 
 void uiTask(void* pvParameter) {
@@ -16,27 +16,40 @@ void uiTask(void* pvParameter) {
 
     while (1) {
         updateUserInterface();
-        vTaskDelay(pdMS_TO_TICKS(50));
+        vTaskDelay(pdMS_TO_TICKS(1));
     }
 }
 
 void Client::setup() {
-    M5.begin(true, true, true, true);
+    M5.begin(true, true, true, true, kMBusModeOutput, false);
     INITLOG();
 
     xTaskCreatePinnedToCore(uiTask, "UITask", UI_TASK_STACK_SIZE, this, UI_TASK_PRIORITY, NULL, 1);
 
     m_sensorManager.discoverAndRegisterSensors();
     populateSensorScreen(this);
-    //MQTT::initialize();
+    MQTT::initialize();
+}
+
+void Client::updateScreenState() {
+    if (M5.BtnA.wasPressed()) {
+        screenOn ^= true;
+        if (screenOn) {
+            M5.Axp.SetDCDC3(false);
+            M5.Lcd.sleep();
+        } else {
+            M5.Axp.SetDCDC3(true);
+            M5.Lcd.wakeup();
+        }
+    }
 }
 
 void Client::loop() {
-    LOGLN(gps.location.isValid());
+    // LOGLN(gps.location.isValid());
     M5.update();
-    //MQTT::loop();
+    MQTT::loop();
     m_sensorManager.gatherDataLoop();
-    //appendToConsole(nullptr, "Test");
+    updateScreenState();
     delay(5);
 }
 

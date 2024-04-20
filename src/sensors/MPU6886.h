@@ -5,6 +5,7 @@
 #include "sensor.h"
 #include <ArduinoJson.h>
 #include <ui.h>
+#include <dataStorage.h>
 
 namespace Core2Client {
 class MPU6886 : public Sensor {
@@ -34,13 +35,10 @@ class MPU6886 : public Sensor {
         imu.getAccel(&data.accX, &data.accY, &data.accZ);
         imu.getGyro(&data.gyroX, &data.gyroY, &data.gyroZ);
 
-        // Ensure accumulatedData is a String object and formatted data is concatenated
-        // String accumulatedData = String(accX, 2) + "," + String(accY, 2) + "," + String(accZ, 2) + "," +
-        //                         String(gyroX, 2) + "," + String(gyroY, 2) + "," + String(gyroZ, 2) + "\n";
-
         JsonDocument doc;
-        //doc["sensor"] = getName();
+        doc["sensor"] = getName();
         //doc["channel"] = getChannel();
+        doc["data"]["t"] = millis();
         doc["data"]["aX"] = data.accX;
         doc["data"]["aY"] = data.accY;
         doc["data"]["aZ"] = data.accZ;
@@ -51,7 +49,7 @@ class MPU6886 : public Sensor {
         serializeJson(doc, output);
         //LOGLN(output.c_str());
         appendToConsole(this, output);
-        MQTT::writeMessage(output);
+        DataStorage::StoreData(output);
     }
 };
 } // namespace Core2Client
