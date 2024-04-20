@@ -30,7 +30,7 @@ void SensorManager::discoverAndRegisterSensors() {
 }
 
 void SensorManager::detectI2CSensors(uint8_t channel) {
-    for (uint8_t address = 0x01; address < 0x7F; address++) {
+    for (uint8_t address = 0x00; address < 0x7F; address++) {
         Wire.beginTransmission(address);
         if (Wire.endTransmission() == 0) {
             LOG("Detected sensor at address 0x");

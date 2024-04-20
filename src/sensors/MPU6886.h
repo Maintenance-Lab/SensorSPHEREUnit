@@ -4,6 +4,7 @@
 #include "logging.h"
 #include "sensor.h"
 #include <ArduinoJson.h>
+#include <ui.h>
 
 namespace Core2Client {
 class MPU6886 : public Sensor {
@@ -38,17 +39,18 @@ class MPU6886 : public Sensor {
         //                         String(gyroX, 2) + "," + String(gyroY, 2) + "," + String(gyroZ, 2) + "\n";
 
         JsonDocument doc;
-        doc["sensor"] = getName();
-        doc["channel"] = getChannel();
-        doc["data"]["accX"] = data.accX;
-        doc["data"]["accY"] = data.accY;
-        doc["data"]["accZ"] = data.accZ;
-        doc["data"]["gyroX"] = data.gyroX;
-        doc["data"]["gyroY"] = data.gyroY;
-        doc["data"]["gyroZ"] = data.gyroZ;
+        //doc["sensor"] = getName();
+        //doc["channel"] = getChannel();
+        doc["data"]["aX"] = data.accX;
+        doc["data"]["aY"] = data.accY;
+        doc["data"]["aZ"] = data.accZ;
+        doc["data"]["gX"] = data.gyroX;
+        doc["data"]["gY"] = data.gyroY;
+        doc["data"]["gZ"] = data.gyroZ;
         std::string output;
         serializeJson(doc, output);
-        LOGLN(output.c_str());
+        //LOGLN(output.c_str());
+        appendToConsole(this, output);
         MQTT::writeMessage(output);
     }
 };

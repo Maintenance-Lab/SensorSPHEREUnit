@@ -1,4 +1,5 @@
 #include "sensorRegistry.h"
+#include "sensors/GPS.h"
 
 namespace Core2Client {
 
@@ -12,6 +13,7 @@ void SensorRegistry::initialize() {
     registerSensor<SHT30>(SHT30::SENSOR_ADDRESS);
     registerSensor<QMP6988>(QMP6988::SENSOR_ADDRESS);
     registerSensor<MPU6886>(MPU6886::SENSOR_ADDRESS);
+    registerSensor<GPS>(0);
 }
 
 std::unique_ptr<Sensor> SensorRegistry::createSensorFromAddress(uint8_t address, uint8_t chan) {

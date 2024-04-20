@@ -13,7 +13,6 @@ namespace Core2Client {
 #define WIDTH LV_HOR_RES_MAX
 #define HEIGHT LV_VER_RES_MAX
 #define HEADER_HEIGHT 30
-#define BORDER 10
 
 // LVGL
 static lv_disp_draw_buf_t draw_buf;
@@ -155,20 +154,13 @@ lv_obj_t* create_button(lv_obj_t* parent, const char* text, int x_offset, int y_
     return button;
 }
 
-// Global variable to store a reference to the main screen
-lv_obj_t* main_screen = NULL; // Overview
-lv_obj_t* init_screen = NULL; // Shown on start, allows the user to select single sensor or multiplexer
-lv_obj_t* grid_screen = NULL; // Allows the user to specify which
-
-// Event handler for the "Back" button
-void back_btn_event_handler(lv_event_t* e) {
-    if (main_screen != NULL) {
-        lv_scr_load(main_screen); // Switch back to the main screen
-    }
-}
+lv_obj_t* init_screen = NULL; // Shown on start
+lv_obj_t* grid_screen = NULL;
+lv_obj_t* info_screen = NULL;
 
 static lv_style_t style_screen;
 static lv_style_t style_button;
+static lv_style_t style_text_white;
 
 void setupStyles() {
     lv_style_init(&style_screen);
@@ -179,14 +171,15 @@ void setupStyles() {
     lv_style_set_text_color(&style_button, lv_color_black());
     lv_style_set_border_width(&style_button, 2);
     lv_style_set_radius(&style_button, 5);
+
+    lv_style_init(&style_text_white);
+    lv_style_set_text_color(&style_text_white, lv_color_white());
 }
 
 void addBackgroundImageToScreen(lv_obj_t*& screen) {
     lv_obj_t* img = lv_img_create(screen);
     lv_obj_set_size(img, 320, 240);
     lv_img_set_src(img, &SensorSPHERELogoCore2);
-    //lv_img_set_offset_x(img, 40);
-    //lv_img_set_offset_y(img, 30);
 }
 
 void setupScreen(lv_obj_t*& screen) {
@@ -200,37 +193,90 @@ static void sensorManagerDiscoverAndRegisterSensors(lv_event_t* e) {
     auto sensorManager = static_cast<SensorManager*>(lv_event_get_user_data(e));
     sensorManager->discoverAndRegisterSensors();
 }
+std::string consoleContent;
 
-void setupInitScreen(Client* client) {
-    setupScreen(init_screen);
-}
+Sensor* selectedSensor;
+void setupInitScreen(Client* client) { setupScreen(init_screen); }
 
 // Modify create_grid_screen to display sensor names
 void populateSensorScreen(Client* client) {
-    // lv_obj_clean(grid_screen);
     setupScreen(grid_screen);
 
     for (int i = 0; i < client->getSensorManager().getConnectedSensors().size(); ++i) {
-        auto button = create_button(grid_screen, client->getSensorManager().getConnectedSensors()[i]->getName().c_str(), 10, 50 + i * 60, 300, 50, &style_button);
-
+        auto& sensor = client->getSensorManager().getConnectedSensors()[i];
+        auto button = create_button(grid_screen, sensor->getName().c_str(), 10, 50 + i * 60, 300, 50, &style_button);
+        lv_obj_set_user_data(button, sensor.get());
         lv_obj_add_event_cb(
             button,
             [](lv_event_t* e) {
                 lv_event_code_t code = lv_event_get_code(e);
                 lv_obj_t* label = lv_obj_get_child(e->target, NULL); // Get the label from the button
                 if (code == LV_EVENT_CLICKED) {
-                    lv_label_set_text(label, "Pressed!"); // Change the text of the label
+                    Sensor* sensor = (Sensor*)lv_obj_get_user_data(e->target);
+                    //Sensor* sensor = (Sensor*)e->user_data;
+                    //LOGLN(sensor->getName().c_str());
+                    selectedSensor = sensor;
+                    consoleContent = "";
+                    lv_scr_load(info_screen);
                 }
-                ////Sensor* sensor = (Sensor*)e->user_data;
-                ////std::string data = sensor.getDataSample();
             },
             LV_EVENT_CLICKED, NULL);
     }
     lv_scr_load(grid_screen);
 }
 
-void setupMainScreen() {
-    setupScreen(main_screen);
+void back_btn_event_handler(lv_event_t* e) {
+    lv_scr_load(grid_screen); // Ensure this handler is connected to back buttons that should lead to the init_screen
+}
+
+lv_obj_t* console_text;
+void setupInfoScreen(Client* client) {
+    setupScreen(info_screen);
+
+    // Add a Back button
+    lv_obj_t* back_btn = create_button(info_screen, "Back", 10, HEIGHT - 40, 100, 30, &style_button);
+    lv_obj_add_event_cb(back_btn, back_btn_event_handler, LV_EVENT_CLICKED, NULL);
+
+    // Create a scrollable console container
+    lv_obj_t* console = lv_obj_create(info_screen);
+    lv_obj_set_size(console, WIDTH - 20, HEIGHT - HEADER_HEIGHT - 50); // Adjust size as needed
+    lv_obj_set_scrollbar_mode(console, LV_SCROLLBAR_MODE_AUTO);
+    lv_obj_set_scroll_snap_y(console, LV_SCROLL_SNAP_START);
+    lv_obj_align(console, LV_ALIGN_TOP_MID, 0, HEADER_HEIGHT + 10);
+    lv_obj_add_style(console, &style_screen, 0); // You might want to create a specific style for the console
+
+    // Example of adding text to the console
+    console_text = lv_label_create(console);
+    //lv_label_set_long_mode(console_text, LV_LABEL_LONG_SCROLL); // Set to scroll if text is too long
+    lv_obj_add_style(console_text, &style_text_white, 0);
+    lv_obj_set_width(console_text, lv_pct(100));                // Ensure the label uses the full width of the console
+    lv_label_set_text(console_text, "Sensor debug information will appear here...");
+}
+
+
+void updateConsoleText(const std::string& newText) {
+    lv_label_set_text(console_text, newText.c_str());
+    lv_obj_scroll_to_view_recursive(console_text, LV_ANIM_ON); // Scroll to the bottom
+}
+
+void clearConsole(){
+    consoleContent = "";
+}
+
+void appendToConsole(const Sensor* sensor, const std::string& newText) {
+    if(sensor != selectedSensor) return;
+
+    // Append the new text
+    consoleContent += "\n" + newText; // Add a newline before the new text
+    
+    // Optional: Trim console content if it's too long
+    const size_t MaxConsoleLength = 1000; // Maximum characters in console
+    if (consoleContent.length() > MaxConsoleLength) {
+        size_t start = consoleContent.length() - MaxConsoleLength;
+        consoleContent = "..." + consoleContent.substr(start);
+    }
+
+    // Update the console label
 }
 
 PeriodicExecutor batteryRefresh(30000, updateBattery);
@@ -238,13 +284,14 @@ PeriodicExecutor batteryRefresh(30000, updateBattery);
 void setupUserInterface(Client* client) {
     initializeLV();
     setupStyles();
-    setupMainScreen();
     setupInitScreen(client);
+    setupInfoScreen(client);
     lv_scr_load(init_screen);
 }
 
 void updateUserInterface() {
     lv_timer_handler();
+    updateConsoleText(consoleContent);
     batteryRefresh.update();
 }
 } // namespace Core2Client
