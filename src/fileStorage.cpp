@@ -1,12 +1,13 @@
 #include "fileStorage.h"
-#include "logging.h"
+#include "utils/executionTimer.h"
+#include "utils/logging.h"
 #include <SD.h>
 
+namespace Core2Client {
 String FileStorage::createFileName(int index) { return "/data" + String(index) + ".txt"; }
 
 File FileStorage::openFile(fs::FS& fs, const char* path, bool appendMode) {
     File file = appendMode ? fs.open(path, FILE_APPEND) : fs.open(path, FILE_WRITE);
-
     if (!file) {
         LOG("FileStorage: failed to open file: ");
         LOGLN(path);
@@ -56,4 +57,6 @@ int FileStorage::countNumberOfFiles() {
     return fileCount;
 }
 
-String FileStorage::newFilename() { return createFileName(countNumberOfFiles()); }
+String FileStorage::newFilename() { return createFileName(countNumberOfFiles() + 1); }
+
+}; // namespace Core2Client

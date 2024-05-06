@@ -1,7 +1,7 @@
 #pragma once
 #include "I2C_MPU6886.h"
 #include "MQTT.h"
-#include "logging.h"
+#include "utils/logging.h"
 #include "sensor.h"
 #include <ArduinoJson.h>
 #include <ui.h>
@@ -37,7 +37,7 @@ class MPU6886 : public Sensor {
 
         JsonDocument doc;
         doc["sensor"] = getName();
-        //doc["channel"] = getChannel();
+        doc["channel"] = getChannel();
         doc["data"]["t"] = millis();
         doc["data"]["aX"] = data.accX;
         doc["data"]["aY"] = data.accY;
@@ -47,9 +47,8 @@ class MPU6886 : public Sensor {
         doc["data"]["gZ"] = data.gyroZ;
         std::string output;
         serializeJson(doc, output);
-        //LOGLN(output.c_str());
         appendToConsole(this, output);
-        DataStorage::StoreData(output);
+        DataStorage::StoreData(output + "\n");
     }
 };
 } // namespace Core2Client

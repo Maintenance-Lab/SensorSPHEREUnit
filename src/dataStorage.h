@@ -12,6 +12,8 @@ class DataStorage {
     static String filePath;
 
   public:
+    static const String& getFileName();
+    static void Initialize();
     static void StoreData(const std::string& data);
     static void writeMessageSD(const std::string& data);
 };

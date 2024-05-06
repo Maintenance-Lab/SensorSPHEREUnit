@@ -2,7 +2,7 @@
 #include "M5Core2.h"
 #include "core2client.h"
 #include "lvgl.h"
-#include "periodicExecutor.h"
+#include "utils/periodicExecutor.h"
 #include "sensorManager.h"
 
 LV_IMG_DECLARE(SensorSPHERELogoCore2);
@@ -133,7 +133,7 @@ void updateBattery() {
     lv_label_set_text(battery_label, buf);
 }
 
-void addHeaderToScreen(lv_obj_t* parent) {
+void addHeaderToScreen(lv_obj_t* parent, String title) {
     static lv_style_t style_top_bar;
     lv_style_init(&style_top_bar);
     lv_style_set_bg_color(&style_top_bar, lv_color_make(0, 120, 215));
@@ -152,7 +152,7 @@ void addHeaderToScreen(lv_obj_t* parent) {
     lv_obj_clear_flag(top_bar, LV_OBJ_FLAG_SCROLLABLE);
 
     lv_obj_t* top_label = lv_label_create(top_bar);
-    lv_label_set_text(top_label, "Maintenance Lab");
+    lv_label_set_text(top_label, title.c_str());
     lv_obj_align(top_label, LV_ALIGN_LEFT_MID, 10, 0);
 
     auto multiplexer_label = lv_label_create(top_bar);
@@ -191,6 +191,7 @@ lv_obj_t* info_screen = NULL;
 static lv_style_t style_screen;
 static lv_style_t style_button;
 static lv_style_t style_text_white;
+static String title;
 
 void setupStyles() {
     lv_style_init(&style_screen);
@@ -215,7 +216,7 @@ void addBackgroundImageToScreen(lv_obj_t*& screen) {
 void setupScreen(lv_obj_t*& screen) {
     screen = lv_obj_create(NULL);
     addBackgroundImageToScreen(screen);
-    addHeaderToScreen(screen);
+    addHeaderToScreen(screen, title);
     lv_obj_add_style(screen, &style_screen, LV_PART_MAIN);
 }
 
@@ -308,7 +309,8 @@ void appendToConsole(const Sensor* sensor, const std::string& newText) {
 
 PeriodicExecutor batteryRefresh(30000, updateBattery);
 
-void setupUserInterface(Client* client) {
+void setupUserInterface(Client* client, const String& _title) {
+    title = _title;
     initializeLV();
     setupStyles();
     setupInitScreen(client);

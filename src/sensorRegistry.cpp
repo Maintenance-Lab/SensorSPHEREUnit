@@ -1,5 +1,6 @@
 #include "sensorRegistry.h"
 #include "sensors/GPS.h"
+#include "sensors/VL53L0X.h"
 
 namespace Core2Client {
 
@@ -13,6 +14,7 @@ void SensorRegistry::initialize() {
     registerSensor<SHT30>(SHT30::SENSOR_ADDRESS);
     registerSensor<QMP6988>(QMP6988::SENSOR_ADDRESS);
     registerSensor<MPU6886>(MPU6886::SENSOR_ADDRESS);
+    registerSensor<VL53L0X>(VL53L0X::SENSOR_ADDRESS);
     registerSensor<GPS>(0);
 }
 

@@ -1,22 +1,23 @@
 #include "core2client.h"
 #include "MQTT.h"
-#include "logging.h"
 #include "sensorManager.h"
 #include "ui.h"
+#include "utils/executionTimer.h"
+#include "utils/logging.h"
 #include <M5Core2.h>
 #include <TinyGPS++.h>
 
 namespace Core2Client {
 #define UI_TASK_STACK_SIZE 4096 // Adjust stack size as needed
-#define UI_TASK_PRIORITY 5      // Adjust task priority as needed
+#define UI_TASK_PRIORITY 5 // Adjust task priority as needed
 TinyGPSPlus gps;
 
 void uiTask(void* pvParameter) {
-    setupUserInterface((Client*)pvParameter);
+    setupUserInterface((Client*)pvParameter, DataStorage::getFileName());
 
     while (1) {
         updateUserInterface();
-        vTaskDelay(pdMS_TO_TICKS(1));
+        vTaskDelay(pdMS_TO_TICKS(30));
     }
 }
 
@@ -24,6 +25,7 @@ void Client::setup() {
     M5.begin(true, true, true, true, kMBusModeOutput, false);
     INITLOG();
 
+    DataStorage::Initialize();
     xTaskCreatePinnedToCore(uiTask, "UITask", UI_TASK_STACK_SIZE, this, UI_TASK_PRIORITY, NULL, 1);
 
     m_sensorManager.discoverAndRegisterSensors();

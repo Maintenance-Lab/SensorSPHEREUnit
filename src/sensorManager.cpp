@@ -1,8 +1,9 @@
 #include "sensorManager.h"
 #include "core2client.h"
-#include "logging.h"
 #include "sensorRegistry.h"
-#include "periodicExecutor.h"
+#include "utils/executionTimer.h"
+#include "utils/logging.h"
+#include "utils/periodicExecutor.h"
 
 namespace Core2Client {
 #define TCA9548A_I2C_ADDRESS 0x70
@@ -60,14 +61,15 @@ void SensorManager::serialPrintAvailableSensors() {
     }
 }
 
+void SensorManager::gatherDataLoop() { pe.update(); }
 
-void SensorManager::gatherDataLoop() {
-    pe.update();
-}
-
-void SensorManager::gatherData(){
-        for (auto& sensor : m_connectedSensors) {
-        if (m_multiplexer.selectChannel(sensor->getChannel()) == 0) {
+void SensorManager::gatherData() {
+    for (auto& sensor : m_connectedSensors) {
+        if (m_isUsingMultiplexer) {
+            if (m_multiplexer.selectChannel(sensor->getChannel()) == 0) { // Switching channel takes 1 ms
+                sensor->gatherDataLoop();
+            }
+        } else {
             sensor->gatherDataLoop();
         }
     }
