@@ -12,7 +12,7 @@ class PaHUB : public Sensor {
     PaHUB(uint8_t address);
     ~PaHUB() override;
 
-    std::string getName() const override;
+    String getName() const override;
     bool testConnection() override;
     uint8_t getAddress() const override { return SENSOR_ADDRESS2; }
     void gatherDataLoop() override {}

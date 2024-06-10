@@ -12,5 +12,5 @@ class Sensor;
 void populateSensorScreen(Client* client);
 void setupUserInterface(Client* client, const String& title);
 void updateUserInterface();
-void appendToConsole(const Sensor* sensor, const std::string& newText);
+void appendToConsole(const Sensor* sensor, const String& newText);
 } // namespace Core2Client

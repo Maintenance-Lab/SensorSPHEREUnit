@@ -18,6 +18,6 @@ void reConnect();
 
 void loop();
 
-void writeMessage(const std::string& message);
+void writeMessage(const String& message);
 } // namespace MQTT
 } // namespace Core2Client

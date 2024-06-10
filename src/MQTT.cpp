@@ -66,6 +66,6 @@ void loop() {
     client.loop();
 }
 
-void writeMessage(const std::string& message) { client.publish(base_topic.c_str(), message.c_str()); }
+void writeMessage(const String& message) { client.publish(base_topic.c_str(), message.c_str()); }
 } // namespace MQTT
 } // namespace Core2Client

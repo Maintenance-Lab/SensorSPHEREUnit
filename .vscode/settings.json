@@ -52,7 +52,8 @@
         "thread": "cpp",
         "cinttypes": "cpp",
         "typeinfo": "cpp",
-        "complex": "cpp"
+        "complex": "cpp",
+        "typeindex": "cpp"
     },
     "cmake.configureOnOpen": true
 }

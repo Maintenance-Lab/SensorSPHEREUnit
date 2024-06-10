@@ -4,6 +4,7 @@
 #include "ui.h"
 #include "utils/executionTimer.h"
 #include "utils/logging.h"
+#include "I2CManager.h"
 #include <M5Core2.h>
 #include <TinyGPS++.h>
 
@@ -28,7 +29,9 @@ void Client::setup() {
     DataStorage::Initialize();
     xTaskCreatePinnedToCore(uiTask, "UITask", UI_TASK_STACK_SIZE, this, UI_TASK_PRIORITY, NULL, 1);
 
-    m_sensorManager.discoverAndRegisterSensors();
+    I2CManager i2cManager;
+    i2cManager.discoverAllPeripherals();
+    // m_sensorManager.discoverAndRegisterSensors();
     populateSensorScreen(this);
     MQTT::initialize();
 }

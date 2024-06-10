@@ -12,7 +12,7 @@ class GPS : public Sensor {
     GPS(uint8_t address);
     ~GPS() override;
 
-    std::string getName() const override;
+    String getName() const override;
     bool testConnection() override;
     uint8_t getAddress() const override { return -1; }
     void gatherDataLoop() override {}

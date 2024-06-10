@@ -9,7 +9,7 @@ PaHUB::PaHUB(uint8_t address) : Sensor(address) {}
 
 PaHUB::~PaHUB() {}
 
-std::string PaHUB::getName() const { return "PaHUB"; }
+String PaHUB::getName() const { return "PaHUB"; }
 
 bool PaHUB::testConnection() {
     Wire.beginTransmission(m_address);

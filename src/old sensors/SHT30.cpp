@@ -11,7 +11,7 @@ SHT30::SHT30(uint8_t address, uint8_t channel) : Sensor(address, channel) { m_de
 
 SHT30::~SHT30() {}
 
-std::string SHT30::getName() const { return "ENVIII SHT30"; }
+String SHT30::getName() const { return "SHT30"; }
 
 bool SHT30::testConnection() { return m_device.readSerialNumber() != SHT3XD_NO_ERROR; }
 } // namespace Core2Client

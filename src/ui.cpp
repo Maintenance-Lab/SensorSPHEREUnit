@@ -19,7 +19,7 @@ static lv_disp_draw_buf_t draw_buf;
 static lv_disp_drv_t disp_drv;
 static lv_indev_drv_t indev_drv;
 static M5Display* display;
-std::string consoleContent;
+String consoleContent;
 
 //KEYBOARD
 //static lv_obj_t* keyboard;
@@ -283,14 +283,14 @@ void setupInfoScreen(Client* client) {
     lv_label_set_text(console_text, "Sensor debug information will appear here...");
 }
 
-void updateConsoleText(const std::string& newText) {
+void updateConsoleText(const String& newText) {
     lv_label_set_text(console_text, newText.c_str());
     lv_obj_scroll_to_view_recursive(console_text, LV_ANIM_ON); // Scroll to the bottom
 }
 
 void clearConsole() { consoleContent = ""; }
 
-void appendToConsole(const Sensor* sensor, const std::string& newText) {
+void appendToConsole(const Sensor* sensor, const String& newText) {
     if (sensor != selectedSensor)
         return;
 

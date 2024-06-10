@@ -16,7 +16,7 @@ void DataStorage::Initialize() {
 }
 
 const String& DataStorage::getFileName() { return filePath; }
-void DataStorage::StoreData(const std::string& data) {
+void DataStorage::StoreData(const String& data) {
     switch (storageType) {
     case DataStorageType::LOCAL_STORAGE:
         writeMessageSD(data);
@@ -27,5 +27,5 @@ void DataStorage::StoreData(const std::string& data) {
     }
 }
 
-void DataStorage::writeMessageSD(const std::string& data) { FileStorage::appendFile(filePath, String(data.c_str())); }
+void DataStorage::writeMessageSD(const String& data) { FileStorage::appendFile(filePath, String(data.c_str())); }
 } // namespace Core2Client

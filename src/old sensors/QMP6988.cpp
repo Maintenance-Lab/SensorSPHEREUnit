@@ -9,8 +9,6 @@ namespace Core2Client {
 
 QMP6988::~QMP6988() {}
 
-std::string QMP6988::getName() const { return "ENVIII QMP6988"; }
-
 bool QMP6988::testConnection() {
     Wire.beginTransmission(m_address);
     Wire.write(QMP6988_CHIP_ID_REG);

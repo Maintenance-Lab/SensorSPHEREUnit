@@ -7,7 +7,7 @@ GPS::GPS(uint8_t address) {}
 
 GPS::~GPS() {}
 
-std::string GPS::getName() const { return "GPS"; }
+String GPS::getName() const { return "GPS"; }
 
 bool GPS::testConnection() { return gps.location.isValid(); }
 } // namespace Core2Client

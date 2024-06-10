@@ -14,7 +14,7 @@ class DataStorage {
   public:
     static const String& getFileName();
     static void Initialize();
-    static void StoreData(const std::string& data);
-    static void writeMessageSD(const std::string& data);
+    static void StoreData(const String& data);
+    static void writeMessageSD(const String& data);
 };
 } // namespace Core2Client

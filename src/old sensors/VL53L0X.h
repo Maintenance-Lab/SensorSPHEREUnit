@@ -21,7 +21,7 @@ class VL53L0X : public Sensor {
     VL53L0X(uint8_t address);
     ~VL53L0X() override;
 
-    std::string getName() const override;
+    String getName() const override;
     bool testConnection() override;
     uint8_t getAddress() const override { return SENSOR_ADDRESS; }
     void gatherDataLoop() override {
@@ -37,7 +37,7 @@ class VL53L0X : public Sensor {
         doc["data"]["t"] = millis();
         doc["data"]["mm"] = lox.readRange();
 
-        std::string output;
+        String output;
         serializeJson(doc, output);
         appendToConsole(this, output);
         DataStorage::StoreData(output + "\n");

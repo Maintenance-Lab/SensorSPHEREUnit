@@ -23,11 +23,14 @@ class SensorManager {
 
     void discoverAndRegisterSensors();
     bool getIsUsingMultiplexer() const;
+    void searchForSensorWithAddress(uint8_t address);
     void gatherDataLoop();
     void gatherData();
     const std::vector<std::unique_ptr<Sensor>>& getConnectedSensors() const { return m_connectedSensors; }
 
   private:
+    std::vector<std::unique_ptr<Sensor>> m_sensors; // Store sensors directly in SensorManager
+
     SensorRegistry m_sensorRegistry;
     ClosedCube::Wired::TCA9548A m_multiplexer;
     bool m_isUsingMultiplexer;
