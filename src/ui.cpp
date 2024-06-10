@@ -2,10 +2,12 @@
 #include "M5Core2.h"
 #include "core2client.h"
 #include "lvgl.h"
-#include "utils/periodicExecutor.h"
 #include "sensorManager.h"
+#include "utils/periodicExecutor.h"
+
 
 LV_IMG_DECLARE(SensorSPHERELogoCore2);
+LV_IMG_DECLARE(Windows);
 
 namespace Core2Client {
 #define LV_HOR_RES_MAX 320
@@ -21,19 +23,19 @@ static lv_indev_drv_t indev_drv;
 static M5Display* display;
 std::string consoleContent;
 
-//KEYBOARD
-//static lv_obj_t* keyboard;
-//makeKeyboard();
-//mboxPassword = lv_textarea_create(grid_screen);
-//lv_obj_set_size(mboxPassword, 240 / 2, 40);
-//lv_textarea_set_placeholder_text(mboxPassword, "Password?");
-//lv_obj_add_event_cb(mboxPassword, text_input_event_cb, LV_EVENT_ALL, keyboard);
-//static void makeKeyboard() {
+// KEYBOARD
+// static lv_obj_t* keyboard;
+// makeKeyboard();
+// mboxPassword = lv_textarea_create(grid_screen);
+// lv_obj_set_size(mboxPassword, 240 / 2, 40);
+// lv_textarea_set_placeholder_text(mboxPassword, "Password?");
+// lv_obj_add_event_cb(mboxPassword, text_input_event_cb, LV_EVENT_ALL, keyboard);
+// static void makeKeyboard() {
 //    keyboard = lv_keyboard_create(lv_scr_act());
 //    lv_obj_add_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
 //}
 //
-//static void text_input_event_cb(lv_event_t* e) {
+// static void text_input_event_cb(lv_event_t* e) {
 //    lv_event_code_t code = lv_event_get_code(e);
 //    lv_obj_t* ta = lv_event_get_target(e);
 //
@@ -133,7 +135,21 @@ void updateBattery() {
     lv_label_set_text(battery_label, buf);
 }
 
+struct Header {
+    lv_obj_t* top_bar;
+    lv_obj_t* top_label;
+    lv_obj_t* multiplexer_label;
+};
+
+struct Screen {
+    Header header;
+    lv_obj_t* screen;
+} screen;
+
+std::vector<Screen> screens;
+
 void addHeaderToScreen(lv_obj_t* parent, String title) {
+    return;
     static lv_style_t style_top_bar;
     lv_style_init(&style_top_bar);
     lv_style_set_bg_color(&style_top_bar, lv_color_make(0, 120, 215));
@@ -155,15 +171,15 @@ void addHeaderToScreen(lv_obj_t* parent, String title) {
     lv_label_set_text(top_label, title.c_str());
     lv_obj_align(top_label, LV_ALIGN_LEFT_MID, 10, 0);
 
-    auto multiplexer_label = lv_label_create(top_bar);
-    lv_label_set_text(multiplexer_label, LV_SYMBOL_DIRECTORY);
-    lv_obj_align(multiplexer_label, LV_ALIGN_LEFT_MID, -5, 0);
+    auto folder_label = lv_label_create(top_bar);
+    lv_label_set_text(folder_label, LV_SYMBOL_DIRECTORY);
+    lv_obj_align(folder_label, LV_ALIGN_LEFT_MID, -5, 0);
 
     // Create battery icon and label
-    battery_icon = lv_label_create(top_bar);
+    auto battery_icon = lv_label_create(top_bar);
     lv_obj_align(battery_icon, LV_ALIGN_RIGHT_MID, -5, 0);
 
-    battery_label = lv_label_create(top_bar);
+    auto battery_label = lv_label_create(top_bar);
     lv_obj_align_to(battery_label, battery_icon, LV_ALIGN_OUT_LEFT_MID, -5, 0);
 
     updateBattery();
@@ -210,7 +226,7 @@ void setupStyles() {
 void addBackgroundImageToScreen(lv_obj_t*& screen) {
     lv_obj_t* img = lv_img_create(screen);
     lv_obj_set_size(img, 320, 240);
-    lv_img_set_src(img, &SensorSPHERELogoCore2);
+    lv_img_set_src(img, &Windows);
 }
 
 void setupScreen(lv_obj_t*& screen) {

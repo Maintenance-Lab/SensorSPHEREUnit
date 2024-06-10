@@ -4,6 +4,9 @@
 #include "ui.h"
 #include "utils/executionTimer.h"
 #include "utils/logging.h"
+#include <AudioFileSourceSD.h>
+#include <AudioGeneratorMP3.h>
+#include <AudioOutputI2S.h>
 #include <M5Core2.h>
 #include <TinyGPS++.h>
 
@@ -21,6 +24,11 @@ void uiTask(void* pvParameter) {
     }
 }
 
+AudioGeneratorMP3* mp3;
+AudioFileSourceSD* file;
+AudioOutputI2S* out;
+#define OUTPUT_GAIN 25
+
 void Client::setup() {
     M5.begin(true, true, true, true, kMBusModeOutput, false);
     INITLOG();
@@ -31,6 +39,14 @@ void Client::setup() {
     m_sensorManager.discoverAndRegisterSensors();
     populateSensorScreen(this);
     MQTT::initialize();
+    M5.Axp.SetSpkEnable(true);
+    file = new AudioFileSourceSD("/windows.mp3");
+    out = new AudioOutputI2S(0, 0);
+    out->SetPinout(12, 0, 2);
+    out->SetOutputModeMono(true);
+    out->SetGain((float)OUTPUT_GAIN / 100.0);
+    mp3 = new AudioGeneratorMP3();
+    mp3->begin(file, out);
 }
 
 void Client::updateScreenState() {
@@ -47,12 +63,21 @@ void Client::updateScreenState() {
 }
 
 void Client::loop() {
+    if (mp3 != nullptr && mp3->isRunning()) {
+        mp3->loop();
+    } else {
+        mp3->stop();
+        delete mp3;
+        mp3 = nullptr;
+        delete file;
+        delete out;
+    }
     // LOGLN(gps.location.isValid());
     M5.update();
     MQTT::loop();
     m_sensorManager.gatherDataLoop();
     updateScreenState();
-    delay(5);
+    // delay(5);
 }
 
 } // namespace Core2Client
