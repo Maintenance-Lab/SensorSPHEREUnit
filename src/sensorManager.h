@@ -31,7 +31,7 @@ class SensorManager {
   private:
     std::vector<std::unique_ptr<Sensor>> m_sensors; // Store sensors directly in SensorManager
 
-    SensorRegistry m_sensorRegistry;
+    SensorUnitDefinitionRegistry m_sensorRegistry;
     ClosedCube::Wired::TCA9548A m_multiplexer;
     bool m_isUsingMultiplexer;
     std::vector<std::unique_ptr<Sensor>> m_connectedSensors;

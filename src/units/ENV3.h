@@ -1,16 +1,22 @@
 #pragma once
 
+#include "../sensors/MPU6886.h"
+#include "UnitDefinition.h"
 #include "unit.h"
-#include "../sensors/SHT30.h"
-#include "../sensors/QMP6988.h"
 
 namespace Core2Client {
 
-  class ENV3 : public Unit {
-    public:
-      ENV3() : Unit("M5Stack", "ENV3") {
-        registerSensor(std::unique_ptr<Sensor>(new SHT30()));
-        registerSensor(std::unique_ptr<Sensor>(new QMP6988()));
-      }
-  };
+class ENV3 : public Unit {
+  public:
+    const String getManufacturer() const override { return "M5Stack"; }
+    const String getModel() const override { return "ENV3"; }
+};
+
+class ENV3Definition : public UnitDefinition<ENV3> {
+  public:
+    ENV3Definition() : UnitDefinition() {
+        registerSensor<SHT30>(SHT30::ADDRESS);
+        registerSensor<QMP6988>(QMP6988::ADDRESS);
+    }
+};
 } // namespace Core2Client

@@ -10,7 +10,7 @@ namespace Core2Client {
 
 class I2CManager {
     public:
-        SensorRegistry sensorRegistry;
+        SensorUnitDefinitionRegistry sensorRegistry;
 
         void discoverAllPeripherals();
 

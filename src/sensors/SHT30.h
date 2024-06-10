@@ -4,16 +4,13 @@
 
 namespace Core2Client {
 
-  class SHT30 : public Sensor {
-    public:
-      SHT30() : Sensor() {}
+class SHT30 : public Sensor {
+  public:
+    static constexpr uint8_t ADDRESS = 0x44;
+    SHT30() : Sensor() {}
 
-      String getName() const override {
-          return "SHT30";
-      }
+    const String getName() const override { return "SHT30"; }
 
-      uint8_t getAddress() const override {
-          return 0x44;
-      }
+    uint8_t getAddress() const override { return ADDRESS; }
   };
 } // namespace Core2Client

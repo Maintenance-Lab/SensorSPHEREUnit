@@ -1,39 +1,23 @@
 #pragma once
 
-#include <Arduino.h>
-#include <vector>
-#include <memory>
 #include "../sensors/sensor.h"
+#include <Arduino.h>
+#include <memory>
+#include <vector>
 
 namespace Core2Client {
 
-  class Unit {
-    public:
-      Unit(const String& manufacturer, const String& model)
-          : m_manufacturer(manufacturer), m_model(model) {}
-      
-      virtual ~Unit() = default;
+class Unit {
+  private:
+    std::map<uint8_t, std::vector<SensorFactory>> m_sensorFactories;
+    std::vector<std::unique_ptr<Sensor>> m_sensors;
 
-      String getManufacturer() const {
-        return m_manufacturer;
-      }
+  public:
+    virtual ~Unit() = default;
 
-      String getModel() const {
-        return m_model;
-      }
+    virtual const String getManufacturer() const = 0;
+    virtual const String getModel() const = 0;
 
-      void registerSensor(std::unique_ptr<Sensor> sensor) {
-        sensors.push_back(std::move(sensor));
-      }
-
-      const std::vector<std::unique_ptr<Sensor>>& getSensors() const {
-        return sensors;
-      }
-
-    private:
-      const String m_manufacturer;
-      const String m_model;
-      std::vector<std::unique_ptr<Sensor>> sensors;
-
-  };
+    std::vector<std::unique_ptr<Sensor>>& getSensors() { return m_sensors; }
+};
 } // namespace Core2Client

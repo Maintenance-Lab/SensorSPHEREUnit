@@ -10,14 +10,14 @@ namespace Core2Client {
 QMP6988::~QMP6988() {}
 
 bool QMP6988::testConnection() {
-    Wire.beginTransmission(m_address);
+    Wire.beginTransmission(getAddress());
     Wire.write(QMP6988_CHIP_ID_REG);
 
     if (Wire.endTransmission(false) != 0) {
         return false;
     }
 
-    if (Wire.requestFrom(static_cast<uint8_t>(m_address), static_cast<uint8_t>(1)) != 1) {
+    if (Wire.requestFrom(static_cast<uint8_t>(getAddress()), static_cast<uint8_t>(1)) != 1) {
         return false;
     }
 

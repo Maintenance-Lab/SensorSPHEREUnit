@@ -6,11 +6,12 @@
 #include "utils/periodicExecutor.h"
 #include "units/unit.h"
 #include "units/IMU.h"
+#include "mediators/PaHUB.h"
 
 namespace Core2Client {
 
     I2CManager::I2CManager() {
-        sensorRegistry = SensorRegistry();        
+        sensorRegistry = SensorUnitDefinitionRegistry();        
     }    
 
     // public

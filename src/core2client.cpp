@@ -6,12 +6,11 @@
 #include "utils/logging.h"
 #include "I2CManager.h"
 #include <M5Core2.h>
-#include <TinyGPS++.h>
+#include "dataStorage.h"
 
 namespace Core2Client {
 #define UI_TASK_STACK_SIZE 4096 // Adjust stack size as needed
 #define UI_TASK_PRIORITY 5 // Adjust task priority as needed
-TinyGPSPlus gps;
 
 void uiTask(void* pvParameter) {
     setupUserInterface((Client*)pvParameter, DataStorage::getFileName());
@@ -50,7 +49,6 @@ void Client::updateScreenState() {
 }
 
 void Client::loop() {
-    // LOGLN(gps.location.isValid());
     M5.update();
     MQTT::loop();
     m_sensorManager.gatherDataLoop();
