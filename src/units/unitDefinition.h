@@ -2,10 +2,17 @@
 #include <functional>
 #include <memory>
 #include <sensors/sensor.h>
+#include "unit.h"
 
 namespace Core2Client {
 
-template <typename T> class UnitDefinition {
+class UnitDefinitionBase {
+  public:
+    virtual std::unique_ptr<Unit> create() const = 0;
+};
+
+template <typename T> 
+class UnitDefinition : public UnitDefinitionBase {
   private:
     using SensorFactory = std::function<std::unique_ptr<Sensor>()>;
 
@@ -23,13 +30,14 @@ template <typename T> class UnitDefinition {
     UnitDefinition() = default;
     virtual ~UnitDefinition() = default;
 
-    std::unique_ptr<T> create() const {
+    std::unique_ptr<Unit> create() const {
         std::unique_ptr<T> unit = std::unique_ptr<T>(new T());
         for (auto& [address, factories] : m_sensorFactories) {
             for (auto& factory : factories) {
                 unit->getSensors().push_back(factory(address));
             }
         }
+        return unit;
     }
 };
 } // namespace Core2Client

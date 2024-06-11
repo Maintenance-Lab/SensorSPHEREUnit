@@ -1,8 +1,9 @@
 #pragma once
 
-#include "../sensors/MPU6886.h"
 #include "UnitDefinition.h"
 #include "unit.h"
+#include "sensors/SHT30.h"
+#include "sensors/QMP6988.h"
 
 namespace Core2Client {
 

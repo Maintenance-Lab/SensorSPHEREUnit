@@ -6,6 +6,8 @@ namespace Core2Client {
 
 SensorUnitDefinitionRegistry::SensorUnitDefinitionRegistry() {
     // Register supported sensor units
+    m_sensorUnitDefinitionRegistry.push_back(std::unique_ptr<UnitDefinitionBase>(new IMUDefinition()));
+
     m_sensorUnitDefinitionRegistry.push_back(std::unique_ptr<UnitDefinition<Unit>>(new IMUDefinition()));
     m_sensorUnitDefinitionRegistry.push_back(std::unique_ptr<UnitDefinition<Unit>>(new ENV3Definition()));
 }
