@@ -9,7 +9,6 @@ namespace Core2Client {
 
 class Unit {
   private:
-    std::map<uint8_t, std::vector<SensorFactory>> m_sensorFactories;
     std::vector<std::unique_ptr<Sensor>> m_sensors;
 
   public:

@@ -9,11 +9,11 @@ namespace Core2Client {
 
 class SensorUnitDefinitionRegistry {
   private:
-    std::vector<std::unique_ptr<UnitDefinition<Unit>>> m_sensorUnitDefinitionRegistry;
+    std::vector<std::unique_ptr<UnitDefinitionBase>> m_sensorUnitDefinitionRegistry;
 
   public:
     SensorUnitDefinitionRegistry();
 
-    std::vector<std::unique_ptr<UnitDefinition<Unit>>> getRegisteredUnitDefinitions() const;
+    const std::vector<std::unique_ptr<UnitDefinitionBase>>& getRegisteredUnitDefinitions() const;
 };
 } // namespace Core2Client

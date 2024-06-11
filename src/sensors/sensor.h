@@ -11,5 +11,8 @@ class Sensor {
 
     virtual const String getName() const = 0;
     virtual uint8_t getAddress() const = 0;
+
+    virtual bool testConnection() = 0;
+    virtual void gatherDataLoop() = 0;
 };
 } // namespace Core2Client

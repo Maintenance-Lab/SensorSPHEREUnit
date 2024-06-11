@@ -7,8 +7,6 @@ namespace Core2Client {
  * @name QMP6988
  */
 
-QMP6988::~QMP6988() {}
-
 bool QMP6988::testConnection() {
     Wire.beginTransmission(getAddress());
     Wire.write(QMP6988_CHIP_ID_REG);

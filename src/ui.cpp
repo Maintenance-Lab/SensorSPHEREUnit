@@ -301,7 +301,7 @@ void appendToConsole(const Sensor* sensor, const String& newText) {
     const size_t MaxConsoleLength = 1000; // Maximum characters in console
     if (consoleContent.length() > MaxConsoleLength) {
         size_t start = consoleContent.length() - MaxConsoleLength;
-        consoleContent = "..." + consoleContent.substr(start);
+        consoleContent = "..." + consoleContent.substring(start);
     }
 
     // Update the console label

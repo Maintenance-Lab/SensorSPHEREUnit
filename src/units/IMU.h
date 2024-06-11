@@ -2,7 +2,7 @@
 
 #include "unit.h"
 #include "UnitDefinition.h"
-#include "../sensors/MPU6886.h"
+#include "sensors/MPU6886.h"
 
 namespace Core2Client {
 

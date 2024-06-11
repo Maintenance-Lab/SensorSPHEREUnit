@@ -10,7 +10,9 @@ class SHT30 : public Sensor {
     SHT30() : Sensor() {}
 
     const String getName() const override { return "SHT30"; }
-
     uint8_t getAddress() const override { return ADDRESS; }
-  };
+
+    bool testConnection() override { return true; }
+    void gatherDataLoop() override {}
+};
 } // namespace Core2Client

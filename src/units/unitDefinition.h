@@ -3,6 +3,7 @@
 #include <memory>
 #include <sensors/sensor.h>
 #include "unit.h"
+#include <map>
 
 namespace Core2Client {
 
@@ -32,9 +33,11 @@ class UnitDefinition : public UnitDefinitionBase {
 
     std::unique_ptr<Unit> create() const {
         std::unique_ptr<T> unit = std::unique_ptr<T>(new T());
-        for (auto& [address, factories] : m_sensorFactories) {
+        for (auto it = m_sensorFactories.begin(); it != m_sensorFactories.end(); ++it) {
+            auto& address = it->first;
+            auto& factories = it->second;
             for (auto& factory : factories) {
-                unit->getSensors().push_back(factory(address));
+                unit->getSensors().push_back(factory());
             }
         }
         return unit;

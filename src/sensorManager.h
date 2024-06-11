@@ -2,7 +2,7 @@
 
 #include "ClosedCube_TCA9548A.h"
 #include "sensor.h"
-#include "sensorRegistry.h"
+#include "sensorUnitDefinitionRegistry.h"
 #include <memory>
 #include <string>
 #include <vector>
@@ -18,7 +18,6 @@ class SensorManager {
     // TODO: define own functionality for multiplexer (TCA9548A) in PaHUB
     SensorManager()
         : m_multiplexer(TCA9548A_I2C_ADDRESS), m_isUsingMultiplexer(false), pe(100, [this]() { gatherData(); }) {
-        m_sensorRegistry.initialize();
     }
 
     void discoverAndRegisterSensors();
