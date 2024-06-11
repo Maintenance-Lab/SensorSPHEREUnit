@@ -1,24 +1,27 @@
 #pragma once
+#include "unit.h"
 #include <functional>
+#include <map>
 #include <memory>
 #include <sensors/sensor.h>
-#include "unit.h"
-#include <map>
+#include "utils/logging.h"
 
 namespace Core2Client {
+using SensorFactory = std::function<std::unique_ptr<Sensor>()>;
 
 class UnitDefinitionBase {
-  public:
-    virtual std::unique_ptr<Unit> create() const = 0;
-};
-
-template <typename T> 
-class UnitDefinition : public UnitDefinitionBase {
-  private:
-    using SensorFactory = std::function<std::unique_ptr<Sensor>()>;
-
+  protected:
     std::map<uint8_t, std::vector<SensorFactory>> m_sensorFactories;
 
+  public:
+    virtual std::unique_ptr<Unit> create() const = 0;
+    const std::map<uint8_t, std::vector<SensorFactory>>& getSensorFactories() const { return m_sensorFactories; }
+
+    virtual const String getManufacturer() const = 0;
+    virtual const String getModel() const = 0;
+};
+
+template <typename T> class UnitDefinition : public UnitDefinitionBase {
   protected:
     void registerFactory(uint8_t address, SensorFactory factory) { m_sensorFactories[address].push_back(factory); }
 
@@ -37,10 +40,10 @@ class UnitDefinition : public UnitDefinitionBase {
             auto& address = it->first;
             auto& factories = it->second;
             for (auto& factory : factories) {
-                unit->getSensors().push_back(factory());
+                unit->getSensors().push_back(std::move(factory()));
             }
         }
-        return unit;
+        return std::move(unit);
     }
 };
 } // namespace Core2Client

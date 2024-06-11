@@ -15,5 +15,8 @@ class IMU : public Unit {
 class IMUDefinition : public UnitDefinition<IMU> {
   public:
     IMUDefinition() : UnitDefinition() { registerSensor<MPU6886>(MPU6886::ADDRESS); }
+
+    const String getManufacturer() const override { return "M5Stack"; }
+    const String getModel() const override { return "IMU"; }
 };
 } // namespace Core2Client

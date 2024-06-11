@@ -19,5 +19,8 @@ class ENV3Definition : public UnitDefinition<ENV3> {
         registerSensor<SHT30>(SHT30::ADDRESS);
         registerSensor<QMP6988>(QMP6988::ADDRESS);
     }
+    
+    const String getManufacturer() const override { return "M5Stack"; }
+    const String getModel() const override { return "ENV3"; }
 };
 } // namespace Core2Client

@@ -4,7 +4,7 @@
 namespace Core2Client {
 class Mediator {
     private:
-    std::vector<Sensor*> sensors;
+    //std::vector<Sensor*> sensors;
     public:
         void gatherDataLoop();
 };

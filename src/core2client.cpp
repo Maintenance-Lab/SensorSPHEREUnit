@@ -28,9 +28,9 @@ void Client::setup() {
     DataStorage::Initialize();
     xTaskCreatePinnedToCore(uiTask, "UITask", UI_TASK_STACK_SIZE, this, UI_TASK_PRIORITY, NULL, 1);
 
-    I2CManager i2cManager;
-    i2cManager.discoverAllPeripherals();
-    // m_sensorManager.discoverAndRegisterSensors();
+    //I2CManager i2cManager;
+    //i2cManager.discoverAllPeripherals();
+    m_sensorManager.discoverAndRegisterSensors();
     populateSensorScreen(this);
     MQTT::initialize();
 }

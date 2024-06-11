@@ -10,6 +10,6 @@ class PaHUB : public Sensor {
     const String getName() const override { return "PaHUB"; }
     uint8_t getAddress() const override { return ADDRESS; }
     bool testConnection() override;
-    //void gatherDataLoop() override {}
+    void gatherDataLoop() override {}
 };
 } // namespace Core2Client

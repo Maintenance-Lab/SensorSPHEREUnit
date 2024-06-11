@@ -15,5 +15,4 @@ class MPU6886 : public Sensor {
     bool testConnection() override { return true; }
     void gatherDataLoop() override {}
 };
-
 } // namespace Core2Client

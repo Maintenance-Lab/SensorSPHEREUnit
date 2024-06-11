@@ -18,5 +18,13 @@ class Unit {
     virtual const String getModel() const = 0;
 
     std::vector<std::unique_ptr<Sensor>>& getSensors() { return m_sensors; }
+
+    bool testSensorConnection() {
+        for (const auto& sensor : m_sensors) {
+            if (!sensor->testConnection())
+                return false;
+        }
+        return true;
+    }
 };
 } // namespace Core2Client

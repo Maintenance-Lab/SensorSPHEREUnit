@@ -232,10 +232,10 @@ static lv_obj_t* mboxPassword;
 void populateSensorScreen(Client* client) {
     setupScreen(grid_screen);
 
-    for (int i = 0; i < client->getSensorManager().getConnectedSensors().size(); ++i) {
-        auto& sensor = client->getSensorManager().getConnectedSensors()[i];
-        auto button = create_button(grid_screen, sensor->getName().c_str(), 10, 50 + i * 60, 300, 50, &style_button);
-        lv_obj_set_user_data(button, sensor.get());
+    for (int i = 0; i < client->getSensorManager().getConnectedUnits().size(); ++i) {
+        const auto& unit = client->getSensorManager().getConnectedUnits()[i];
+        auto button = create_button(grid_screen, unit->getModel().c_str(), 10, 50 + i * 60, 300, 50, &style_button);
+        lv_obj_set_user_data(button, unit.get());
         lv_obj_add_event_cb(
             button,
             [](lv_event_t* e) {
