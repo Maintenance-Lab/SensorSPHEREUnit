@@ -8,6 +8,7 @@ namespace Core2Client {
  */
 
 bool VL53L0X::testConnection() {
-    return lox.begin();
+    // return lox.begin();
+    return false;
 }
 } // namespace Core2Client

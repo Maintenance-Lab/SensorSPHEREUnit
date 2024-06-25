@@ -10,13 +10,25 @@ namespace Core2Client {
 
 bool SensorManager::getIsUsingMultiplexer() const { return m_isUsingMultiplexer; }
 
+void discoverActiveAddresses(uint8_t startAddress, uint8_t endAddress) {
+    for (uint8_t address = startAddress; address < endAddress; address++) {
+
+        // Check for successful transmission (status code 0)
+        Wire.beginTransmission(address);
+        if (Wire.endTransmission() == 0) {
+            LOG("Detected sensor at address 0x");
+            LOGLN(address, HEX);
+        }
+    }
+}
+
 void SensorManager::discoverAndRegisterSensors() {
     m_connectedUnits.clear(); // Clear registery of sensor units before discovering new ones
-    PaHUB tca;
+    PaHUB tca(nullptr);
     m_isUsingMultiplexer = tca.testConnection();
     LOG("IsUsingMultiplexer: ");
     LOGLN(m_isUsingMultiplexer);
-
+    discoverActiveAddresses(0, 127);
     if (m_isUsingMultiplexer) {
         for (uint8_t channel = 0; channel < TCA9548A_MAX_CHANNELS; channel++) {
             if (m_multiplexer.selectChannel(channel) == 0) {
@@ -64,7 +76,7 @@ void SensorManager::serialPrintAvailableSensors() {
         LOG("Unit name: ");
         LOG(unit->getModel().c_str());
         LOG(" by ");
-        LOGLN(unit->getManufacturer().c_str());	
+        LOGLN(unit->getManufacturer().c_str());
         for (const auto& sensor : unit->getSensors()) {
             LOG("   Sensor name: ");
             LOGLN(sensor->getName().c_str());
@@ -83,14 +95,14 @@ std::vector<MultiplexerSensor> multiplexerSensors;
 Sensor* sensor;
 
 void SensorManager::gatherData() {
-    // for (auto& sensor : m_connectedSensors) {
-    //    if (m_isUsingMultiplexer) {
-    //        if (m_multiplexer.selectChannel(sensor->getChannel()) == 0) { // Switching channel takes 1 ms
-    //            sensor->gatherDataLoop();
-    //        }
-    //    } else {
-    //        sensor->gatherDataLoop();
-    //    }
-    //}
+     for (auto& unit : m_connectedUnits) {
+        if (m_isUsingMultiplexer) {
+            //if (m_multiplexer.selectChannel(sensor->getChannel()) == 0) { // Switching channel takes 1 ms
+            //    unit->gatherData();
+            //}
+        } else {
+                unit->gatherData();
+        }
+    }
 }
 } // namespace Core2Client

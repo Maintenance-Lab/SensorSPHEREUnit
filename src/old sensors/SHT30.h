@@ -19,7 +19,7 @@ class SHT30 : public Sensor {
     uint8_t getAddress() const override { return ADDRESS; }
     
     bool testConnection() override;
-    void gatherDataLoop() override {
+    void gatherData() override {
         m_device.begin(getAddress());
         auto result = m_device.readTempAndHumidity(SHT31D_Repeatability::SHT3XD_REPEATABILITY_MEDIUM,
                                                    SHT31D_Mode::SHT3XD_MODE_POLLING, 0);
@@ -30,7 +30,7 @@ class SHT30 : public Sensor {
         doc["data"]["te"] = result.t;
         String output;
         serializeJson(doc, output);
-        appendToConsole(this, output);
+        appendToConsole(getUnit(), output);
         DataStorage::StoreData(output + "\n");
     }
 };

@@ -15,6 +15,6 @@ class QMP6988 : public Sensor {
     const String getName() const override { return "QMP6988";}
     uint8_t getAddress() const override { return ADDRESS; }
     bool testConnection() override;
-    void gatherDataLoop() override {}
+    void gatherData() override {}
 };
 } // namespace Core2Client

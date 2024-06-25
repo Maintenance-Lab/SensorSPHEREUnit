@@ -2,8 +2,9 @@
 #include "M5Core2.h"
 #include "core2client.h"
 #include "lvgl.h"
-#include "utils/periodicExecutor.h"
 #include "sensorManager.h"
+#include "utils/periodicExecutor.h"
+
 
 LV_IMG_DECLARE(SensorSPHERELogoCore2);
 
@@ -21,19 +22,19 @@ static lv_indev_drv_t indev_drv;
 static M5Display* display;
 String consoleContent;
 
-//KEYBOARD
-//static lv_obj_t* keyboard;
-//makeKeyboard();
-//mboxPassword = lv_textarea_create(grid_screen);
-//lv_obj_set_size(mboxPassword, 240 / 2, 40);
-//lv_textarea_set_placeholder_text(mboxPassword, "Password?");
-//lv_obj_add_event_cb(mboxPassword, text_input_event_cb, LV_EVENT_ALL, keyboard);
-//static void makeKeyboard() {
+// KEYBOARD
+// static lv_obj_t* keyboard;
+// makeKeyboard();
+// mboxPassword = lv_textarea_create(grid_screen);
+// lv_obj_set_size(mboxPassword, 240 / 2, 40);
+// lv_textarea_set_placeholder_text(mboxPassword, "Password?");
+// lv_obj_add_event_cb(mboxPassword, text_input_event_cb, LV_EVENT_ALL, keyboard);
+// static void makeKeyboard() {
 //    keyboard = lv_keyboard_create(lv_scr_act());
 //    lv_obj_add_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
 //}
 //
-//static void text_input_event_cb(lv_event_t* e) {
+// static void text_input_event_cb(lv_event_t* e) {
 //    lv_event_code_t code = lv_event_get_code(e);
 //    lv_obj_t* ta = lv_event_get_target(e);
 //
@@ -225,7 +226,7 @@ static void sensorManagerDiscoverAndRegisterSensors(lv_event_t* e) {
     sensorManager->discoverAndRegisterSensors();
 }
 
-Sensor* selectedSensor;
+Unit* selectedUnit;
 void setupInitScreen(Client* client) { setupScreen(init_screen); }
 static lv_obj_t* mboxPassword;
 // Modify create_grid_screen to display sensor names
@@ -242,10 +243,10 @@ void populateSensorScreen(Client* client) {
                 lv_event_code_t code = lv_event_get_code(e);
                 lv_obj_t* label = lv_obj_get_child(e->target, NULL); // Get the label from the button
                 if (code == LV_EVENT_CLICKED) {
-                    Sensor* sensor = (Sensor*)lv_obj_get_user_data(e->target);
+                    Unit* unit = (Unit*)lv_obj_get_user_data(e->target);
                     // Sensor* sensor = (Sensor*)e->user_data;
                     // LOGLN(sensor->getName().c_str());
-                    selectedSensor = sensor;
+                    selectedUnit = unit;
                     consoleContent = "";
                     lv_scr_load(info_screen);
                 }
@@ -290,8 +291,8 @@ void updateConsoleText(const String& newText) {
 
 void clearConsole() { consoleContent = ""; }
 
-void appendToConsole(const Sensor* sensor, const String& newText) {
-    if (sensor != selectedSensor)
+void appendToConsole(const Unit* unit, const String& newText) {
+    if (unit != selectedUnit)
         return;
 
     // Append the new text

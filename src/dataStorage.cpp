@@ -1,7 +1,7 @@
 #include "dataStorage.h"
 
 namespace Core2Client {
-DataStorageType DataStorage::storageType = DataStorageType::LOCAL_STORAGE;
+DataStorageType DataStorage::storageType = DataStorageType::MQTT_STORAGE;
 String DataStorage::filePath = "";
 
 void DataStorage::Initialize() {

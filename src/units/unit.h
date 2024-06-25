@@ -26,5 +26,11 @@ class Unit {
         }
         return true;
     }
+
+    void gatherData() {
+        for (const auto& sensor : m_sensors) {
+            sensor->gatherData();
+        }
+    }
 };
 } // namespace Core2Client

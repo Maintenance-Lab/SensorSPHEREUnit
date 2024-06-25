@@ -3,10 +3,12 @@
 
 namespace Core2Client {
 namespace MQTT {
-const char* ssid = "Datalab_WIFI";
-const char* password = "SAM_ADMIN";
-const char* mqtt_server = "192.168.0.161";
+const char* ssid = "hahahihi";
+const char* password = "hahahihi";
+const char* mqtt_server = "10.42.0.1";
 const int mqtt_port = 1883;
+const char* mqtt_username = "admin";
+const char* mqtt_password = "coolrobot";
 // String MAC = "";
 
 WiFiClient espClient;
@@ -53,7 +55,7 @@ void updateConnection() {
     }
 
     if (connectionStatus != ConnectionStatus::DISCONNECTED && !client.connected()) {
-        if (client.connect(MAC.c_str(), "m5stack", "coolm5stack")) { // Reconnected
+        if (client.connect(MAC.c_str(), mqtt_username, mqtt_password)) { // Reconnected
             connectionStatus = ConnectionStatus::MQTTCONNECTED;
             client.setCallback(callback);
             // client.subscribe("intopic");
@@ -62,6 +64,7 @@ void updateConnection() {
 }
 
 void loop() {
+    LOG(connectionStatus);
     updateConnectionExecutor.update();
     client.loop();
 }

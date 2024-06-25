@@ -1,12 +1,13 @@
 #include "core2client.h"
+#include "I2CManager.h"
 #include "MQTT.h"
+#include "dataStorage.h"
 #include "sensorManager.h"
 #include "ui.h"
 #include "utils/executionTimer.h"
 #include "utils/logging.h"
-#include "I2CManager.h"
 #include <M5Core2.h>
-#include "dataStorage.h"
+#include <SparkFun_BMI270_Arduino_Library.h>
 
 namespace Core2Client {
 #define UI_TASK_STACK_SIZE 4096 // Adjust stack size as needed
@@ -28,8 +29,8 @@ void Client::setup() {
     DataStorage::Initialize();
     xTaskCreatePinnedToCore(uiTask, "UITask", UI_TASK_STACK_SIZE, this, UI_TASK_PRIORITY, NULL, 1);
 
-    //I2CManager i2cManager;
-    //i2cManager.discoverAllPeripherals();
+    // I2CManager i2cManager;
+    // i2cManager.discoverAllPeripherals();
     m_sensorManager.discoverAndRegisterSensors();
     populateSensorScreen(this);
     MQTT::initialize();

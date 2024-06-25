@@ -1,13 +1,15 @@
 #pragma once
 #include "unit.h"
+#include "utils/logging.h"
 #include <functional>
 #include <map>
 #include <memory>
 #include <sensors/sensor.h>
-#include "utils/logging.h"
+
 
 namespace Core2Client {
-using SensorFactory = std::function<std::unique_ptr<Sensor>()>;
+class Unit;
+using SensorFactory = std::function<std::unique_ptr<Sensor>(Unit* unit)>;
 
 class UnitDefinitionBase {
   protected:
@@ -26,8 +28,9 @@ template <typename T> class UnitDefinition : public UnitDefinitionBase {
     void registerFactory(uint8_t address, SensorFactory factory) { m_sensorFactories[address].push_back(factory); }
 
     template <typename SensorType> void registerSensor(uint8_t address) {
-        registerFactory(address,
-                        [address]() -> std::unique_ptr<Sensor> { return std::unique_ptr<Sensor>(new SensorType()); });
+        registerFactory(address, [address](Unit* unit) -> std::unique_ptr<Sensor> {
+            return std::unique_ptr<Sensor>(new SensorType(unit));
+        });
     }
 
   public:
@@ -40,7 +43,7 @@ template <typename T> class UnitDefinition : public UnitDefinitionBase {
             auto& address = it->first;
             auto& factories = it->second;
             for (auto& factory : factories) {
-                unit->getSensors().push_back(std::move(factory()));
+                unit->getSensors().push_back(std::move(factory(unit.get())));
             }
         }
         return std::move(unit);

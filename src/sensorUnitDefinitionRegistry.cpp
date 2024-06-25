@@ -1,12 +1,14 @@
 #include "sensorUnitDefinitionRegistry.h"
 #include "units/IMU.h"
+#include "units/IMUPRO.h"
 #include "units/ENV3.h"
 
 namespace Core2Client {
 
 SensorUnitDefinitionRegistry::SensorUnitDefinitionRegistry() {
     // Register supported sensor units
-    m_sensorUnitDefinitionRegistry.push_back(std::unique_ptr<UnitDefinitionBase>(new IMUDefinition()));
+    //m_sensorUnitDefinitionRegistry.push_back(std::unique_ptr<UnitDefinitionBase>(new IMUDefinition()));
+    m_sensorUnitDefinitionRegistry.push_back(std::unique_ptr<UnitDefinitionBase>(new IMUPRODefinition()));
     m_sensorUnitDefinitionRegistry.push_back(std::unique_ptr<UnitDefinitionBase>(new ENV3Definition()));
 }
 
