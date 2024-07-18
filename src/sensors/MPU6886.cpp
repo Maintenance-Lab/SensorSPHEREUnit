@@ -19,25 +19,27 @@ void MPU6886::gatherData() {
     struct Data {
         float accX, accY, accZ;
         float gyroX, gyroY, gyroZ;
+        float temp;
     };
     Data data;
-    imu.begin();
     imu.getAccel(&data.accX, &data.accY, &data.accZ);
     imu.getGyro(&data.gyroX, &data.gyroY, &data.gyroZ);
-
+    imu.getTemp(&data.temp);
+    
     JsonDocument doc;
     doc["sensor"] = getName();
-    // doc["channel"] = getChannel();
-    doc["data"]["t"] = millis();
-    doc["data"]["aX"] = data.accX;
-    doc["data"]["aY"] = data.accY;
-    doc["data"]["aZ"] = data.accZ;
-    doc["data"]["gX"] = data.gyroX;
-    doc["data"]["gY"] = data.gyroY;
-    doc["data"]["gZ"] = data.gyroZ;
+    doc["d"]["t"] = millis();
+    doc["d"]["aX"] = data.accX;
+    doc["d"]["aY"] = data.accY;
+    doc["d"]["aZ"] = data.accZ;
+    doc["d"]["gX"] = data.gyroX;
+    doc["d"]["gY"] = data.gyroY;
+    doc["d"]["gZ"] = data.gyroZ;
+    doc["d"]["tmp"] = data.temp;
+
     String output;
     serializeJson(doc, output);
-    appendToConsole(getUnit(), output);
+    //appendToConsole(getUnit(), output);
     DataStorage::StoreData(output + "\n");
 }
 } // namespace Core2Client

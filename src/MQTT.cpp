@@ -3,7 +3,7 @@
 
 namespace Core2Client {
 namespace MQTT {
-const char* ssid = "hahahihi";
+const char* ssid = "sensorspheregateway";
 const char* password = "hahahihi";
 const char* mqtt_server = "10.42.0.1";
 const int mqtt_port = 1883;
@@ -64,7 +64,6 @@ void updateConnection() {
 }
 
 void loop() {
-    LOG(connectionStatus);
     updateConnectionExecutor.update();
     client.loop();
 }

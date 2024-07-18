@@ -54,7 +54,6 @@ void Client::loop() {
     MQTT::loop();
     m_sensorManager.gatherDataLoop();
     updateScreenState();
-    delay(5);
 }
 
 } // namespace Core2Client

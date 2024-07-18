@@ -8,7 +8,6 @@
 #include <string>
 #include <vector>
 
-
 namespace Core2Client {
 #define TCA9548A_I2C_ADDRESS 0x70
 
@@ -23,11 +22,13 @@ class SensorManager {
     void serialPrintAvailableSensors();
 
   public:
+    int count = 0;
     PeriodicExecutor pe;
+    //PeriodicExecutor timer;
 
     // TODO: define own functionality for multiplexer (TCA9548A) in PaHUB
     SensorManager()
-        : m_multiplexer(TCA9548A_I2C_ADDRESS), m_isUsingMultiplexer(false), pe(100, [this]() { gatherData(); }) {}
+        : m_multiplexer(TCA9548A_I2C_ADDRESS), m_isUsingMultiplexer(false), pe(10, [this]() { gatherData(); })/*, timer(1000, [this] {Serial.println(count); count = 0;})*/ {}
 
     void discoverAndRegisterSensors();
     bool getIsUsingMultiplexer() const;

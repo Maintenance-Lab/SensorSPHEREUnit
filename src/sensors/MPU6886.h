@@ -13,7 +13,7 @@ class MPU6886 : public Sensor {
 
     I2C_MPU6886 imu;
 
-    MPU6886(Unit* unit) : Sensor(unit), imu(I2C_MPU6886_DEFAULT_ADDRESS, Wire1) {}
+    MPU6886(Unit* unit) : Sensor(unit), imu(I2C_MPU6886_DEFAULT_ADDRESS, Wire1) { imu.begin(); }
 
     const String getName() const override { return "MPU6886"; }
     uint8_t getAddress() const override { return ADDRESS; }

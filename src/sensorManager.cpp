@@ -84,7 +84,10 @@ void SensorManager::serialPrintAvailableSensors() {
     }
 }
 
-void SensorManager::gatherDataLoop() { pe.update(); }
+void SensorManager::gatherDataLoop() {
+    pe.update();
+    //timer.update();
+}
 
 struct MultiplexerSensor {
     uint8_t channel;
@@ -95,13 +98,14 @@ std::vector<MultiplexerSensor> multiplexerSensors;
 Sensor* sensor;
 
 void SensorManager::gatherData() {
-     for (auto& unit : m_connectedUnits) {
+    count++;
+    for (auto& unit : m_connectedUnits) {
         if (m_isUsingMultiplexer) {
-            //if (m_multiplexer.selectChannel(sensor->getChannel()) == 0) { // Switching channel takes 1 ms
+            // if (m_multiplexer.selectChannel(sensor->getChannel()) == 0) { // Switching channel takes 1 ms
             //    unit->gatherData();
             //}
         } else {
-                unit->gatherData();
+            unit->gatherData();
         }
     }
 }
