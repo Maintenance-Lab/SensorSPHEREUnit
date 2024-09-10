@@ -3,7 +3,6 @@
 #include "ClosedCube_SHT31D.h"
 #include "dataStorage.h"
 #include "sensors/sensor.h"
-#include "ui.h"
 #include <ArduinoJson.h>
 
 namespace Core2Client {
@@ -30,7 +29,7 @@ class SHT30 : public Sensor {
         doc["data"]["te"] = result.t;
         String output;
         serializeJson(doc, output);
-        appendToConsole(getUnit(), output);
+        //appendToConsole(getUnit(), output);
         DataStorage::StoreData(output + "\n");
     }
 };

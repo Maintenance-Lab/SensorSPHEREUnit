@@ -1,7 +1,6 @@
 #include "MPU6886.h"
 #include <ArduinoJson.h>
 #include <dataStorage.h>
-#include <ui.h>
 
 namespace Core2Client {
 

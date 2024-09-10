@@ -4,7 +4,6 @@
 #include "utils/logging.h"
 #include <ArduinoJson.h>
 #include <dataStorage.h>
-#include <ui.h>
 
 namespace Core2Client {
 class VL53L0X : public Sensor {
