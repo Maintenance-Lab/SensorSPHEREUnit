@@ -15,6 +15,12 @@ AsyncWebServer server(80);
 String ssid;
 String password;
 
+unsigned long countdownStartTime = 0;
+unsigned long lastRedrawTime = 0;
+bool connectionSuccessful = false;
+int countdownTime = 5;
+const unsigned long redrawInterval = 5000;
+
 const char index_html[] PROGMEM = R"rawliteral(
 <!DOCTYPE HTML>
 <html lang="en">
@@ -169,12 +175,15 @@ void ConfigInterfaceLayer::onOpen() {
             password = request->getParam("password")->value();
             Serial.printf("Received SSID: %s, Password: %s\n", ssid.c_str(), password.c_str());
 
-            // Try to connect to the Wi-Fi using provided SSID and password
+            updateConnectionStatus(NetworkConfigurationStatus::CONNECTING);
             WiFi.begin(ssid.c_str(), password.c_str());
             if (WiFi.waitForConnectResult() == WL_CONNECTED) {
                 Serial.println("Connected to Wi-Fi!");
                 updateConnectionStatus(NetworkConfigurationStatus::CONNECTED);
                 request->send(200, "text/plain", "success");
+                connectionSuccessful = true;
+                countdownStartTime = millis();
+                lastRedrawTime = millis();
             } else {
                 Serial.println("Failed to connect to Wi-Fi.");
                 updateConnectionStatus(NetworkConfigurationStatus::CONNECTION_FAILED);
@@ -200,9 +209,28 @@ void ConfigInterfaceLayer::onDraw() {
         M5.Lcd.setCursor(0, 180);
         M5.Lcd.printf("Status: %s", getConnectionStatusString(m_connectionStatus).c_str());
     }
+
+    if (connectionSuccessful) {
+        int timeLeft = countdownTime - (millis() - countdownStartTime) / 1000;
+        if (timeLeft > 0) {
+            M5.Lcd.setCursor(0, 220);
+            M5.Lcd.printf("Continuing in %d", timeLeft);
+            LOGLN("" + timeLeft);
+        }
+    }
 }
 
-void ConfigInterfaceLayer::onLoop() {}
+void ConfigInterfaceLayer::onLoop() {
+    if (connectionSuccessful) {
+        if ((millis() - lastRedrawTime) >= redrawInterval) {
+            lastRedrawTime = millis();
+            redraw();
+        }
+        if ((millis() - countdownStartTime) >= countdownTime * 1000) {
+            setLayer(InterfaceType::MAIN);
+        }
+    }
+}
 
 void ConfigInterfaceLayer::onClose() { server.end(); }
 } // namespace Core2Client

@@ -1,5 +1,6 @@
 #include "interface.h"
 #include "configInterfaceLayer.h"
+#include "mainInterfaceLayer.h"
 #include <M5Core2.h>
 
 namespace Core2Client {
@@ -10,7 +11,7 @@ void Interface::setup() {
     M5.Lcd.setBrightness(84);
 
     m_interfaceLayers[InterfaceType::CONFIG] = new ConfigInterfaceLayer(this);
-    // interfaceLayers[InterfaceType::MAIN] = new MainInterfaceLayer();
+    m_interfaceLayers[InterfaceType::MAIN] = new MainInterfaceLayer(this);
 }
 
 void Interface::setLayer(InterfaceType type) {
@@ -25,8 +26,11 @@ void Interface::setLayer(InterfaceType type) {
 }
 
 void Interface::loop() {
+    if (m_currentInterfaceType != InterfaceType::NONE) {
+        m_interfaceLayers[m_currentInterfaceType]->onLoop();
+    }
     if (m_redraw) {
-        M5.Lcd.fillRect(0, 0, 320, 200, BLACK);
+        M5.Lcd.fillRect(0, 0, 320, 240, BLACK);
 
         M5.Lcd.setCursor(70, 5);
         M5.Lcd.printf("Maintenance Lab");
