@@ -1,16 +1,21 @@
 #pragma once
+#include "config.h"
 #include "sensorManager.h"
 
 namespace Core2Client {
 
 class Client {
+  public:
+    static SensorSPHEREConfig& getConfig() { return s_config; }
+
   private:
+    static SensorSPHEREConfig s_config;
     SensorManager m_sensorManager;
-bool screenOn = false;
+    bool screenOn = false;
 
     /**
      * Switches the LCD screen on or off based on button input.
-    */
+     */
     void updateScreenState();
 
   public:

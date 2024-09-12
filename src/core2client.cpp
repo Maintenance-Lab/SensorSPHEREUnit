@@ -9,11 +9,12 @@
 #include <M5Core2.h>
 #include <SparkFun_BMI270_Arduino_Library.h>
 #include <driver/i2c.h>
+#include "config.h"
 
 namespace Core2Client {
-
-//#define UI_TASK_STACK_SIZE 4096 // Adjust stack size as needed
-//#define UI_TASK_PRIORITY 5 // Adjust task priority as needed
+SensorSPHEREConfig Client::s_config;
+// #define UI_TASK_STACK_SIZE 4096 // Adjust stack size as needed
+// #define UI_TASK_PRIORITY 5 // Adjust task priority as needed
 
 // void uiTask(void* pvParameter) {
 //
@@ -39,7 +40,7 @@ void Client::setup() {
     // i2cManager.discoverAllPeripherals();
     m_sensorManager.discoverAndRegisterSensors();
     // populateSensorScreen(this);
-    //MQTT::initialize();
+    // MQTT::initialize();
 }
 
 void Client::updateScreenState() {

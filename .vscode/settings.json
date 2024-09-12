@@ -54,7 +54,8 @@
         "typeinfo": "cpp",
         "complex": "cpp",
         "typeindex": "cpp",
-        "m5core2.h": "c"
+        "m5core2.h": "c",
+        "regex": "cpp"
     },
     "cmake.configureOnOpen": true
 }

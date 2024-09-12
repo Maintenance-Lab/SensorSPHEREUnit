@@ -6,8 +6,13 @@
 namespace Core2Client {
 String FileStorage::createFileName(int index) { return "/data" + String(index) + ".txt"; }
 
-File FileStorage::openFile(fs::FS& fs, const char* path, bool appendMode) {
-    File file = appendMode ? fs.open(path, FILE_APPEND) : fs.open(path, FILE_WRITE);
+bool FileStorage::storageAvailable() {
+    int cardType = SD.cardType();
+    return cardType == CARD_SD || cardType == CARD_SDHC;
+}
+
+File FileStorage::openFile(fs::FS& fs, const String& path, const char* mode) {
+    File file = fs.open(path.c_str(), mode);
     if (!file) {
         LOG("FileStorage: failed to open file: ");
         LOGLN(path);
@@ -21,19 +26,27 @@ File FileStorage::openFile(fs::FS& fs, const char* path, bool appendMode) {
     return file;
 }
 
-void FileStorage::createFile(fs::FS& fs, const char* path) {
-    File file = openFile(fs, path);
-    if (!file)
+void FileStorage::createFile(fs::FS& fs, const String& path, const char* mode) {
+    File file = openFile(fs, path, mode);
+    if (!file) {
+        LOG("FileStorage: Failed to create file: ");
+        LOGLN(path);
         return;
+    }
     file.close();
 }
 
-void FileStorage::appendFile(String path, const String& data) {
+void FileStorage::appendFile(const String& path, const String& data) {
     if (!SD.exists(path.c_str())) {
-        createFile(SD, path.c_str());
+        createFile(SD, path, FILE_APPEND);
+        if (!SD.exists(path.c_str())) {
+            LOG("FileStorage: Failed to create file: ");
+            LOGLN(path);
+            return;
+        }
     }
 
-    File file = openFile(SD, path.c_str(), true);
+    File file = openFile(SD, path, FILE_APPEND);
     if (!file)
         return;
     file.print(data);
@@ -43,6 +56,28 @@ void FileStorage::appendFile(String path, const String& data) {
 void FileStorage::appendFile(int index, const String& data) {
     String path = createFileName(index);
     appendFile(path, data);
+}
+
+void FileStorage::writeFile(const String& path, const String& message) {
+    File file = openFile(SD, path.c_str(), FILE_WRITE);
+    if (!file) {
+        LOG("FileStorage: Failed to open file for writing: ");
+        LOGLN(path);
+        return;
+    }
+
+    // Write the message to the file
+    file.print(message);
+    file.close();
+}
+
+String FileStorage::readFile(const String& path) {
+    File file = openFile(SD, path.c_str(), FILE_READ);
+    if (!file)
+        return "";
+    String toRet = file.readString();
+    file.close();
+    return toRet;
 }
 
 int FileStorage::countNumberOfFiles() {

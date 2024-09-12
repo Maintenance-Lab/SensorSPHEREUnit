@@ -1,27 +1,16 @@
 #include "configInterfaceLayer.h"
+#include "core2client.h"
+#include "fileStorage.h"
 #include <Arduino.h>
+#include <ArduinoJson.h>
 #include <AsyncTCP.h>
 #include <ESPAsyncWebServer.h>
 #include <WiFi.h>
 #include <utils/logging.h>
 
 namespace Core2Client {
-
-String apSSID = "M5Stack_";
-String apPassword = "";
-
-AsyncWebServer server(80);
-
-String ssid;
-String password;
-
-unsigned long countdownStartTime = 0;
-unsigned long lastRedrawTime = 0;
-bool connectionSuccessful = false;
-int countdownTime = 5;
-const unsigned long redrawInterval = 5000;
-
-const char index_html[] PROGMEM = R"rawliteral(
+static AsyncWebServer s_server = AsyncWebServer(80);
+static const char index_html[] PROGMEM = R"rawliteral(
 <!DOCTYPE HTML>
 <html lang="en">
 <head>
@@ -103,6 +92,7 @@ const char index_html[] PROGMEM = R"rawliteral(
 
             const xhr = new XMLHttpRequest();
             xhr.open("GET", `/get?ssid=${ssid}&password=${password}`, true);
+            xhr.timeout = 10000;
             xhr.onreadystatechange = function () {
                 if (xhr.readyState == 4) {
                     if (xhr.status == 200 && xhr.responseText === "success") {
@@ -110,7 +100,7 @@ const char index_html[] PROGMEM = R"rawliteral(
                         document.getElementById('status').innerHTML = 'Successfully connected to the network!';
                         document.getElementById('status').classList.remove('error');
                         document.getElementById('status').classList.add('success');
-                    } else {
+                    } else if (xhr.status == 500){
                         // Failure feedback
                         document.getElementById('status').innerHTML = 'Connection failed. Please try again.';
                         document.getElementById('status').classList.remove('success');
@@ -118,6 +108,13 @@ const char index_html[] PROGMEM = R"rawliteral(
                     }
                 }
             };
+
+            xhr.ontimeout = function () {
+            document.getElementById('status').innerHTML = 'Request timed out. Are you still connected to the network?';
+            document.getElementById('status').classList.remove('success');
+            document.getElementById('status').classList.add('error');
+            };
+
             xhr.send();
             document.getElementById('status').innerHTML = 'Attempting to connect... Please wait.';
             document.getElementById('status').classList.remove('success', 'error');
@@ -148,7 +145,6 @@ String getConnectionStatusString(NetworkConfigurationStatus status) {
     case NetworkConfigurationStatus::CONNECTION_FAILED:
         return "Connection failed!";
     }
-
     return "";
 }
 
@@ -158,32 +154,81 @@ void ConfigInterfaceLayer::updateConnectionStatus(NetworkConfigurationStatus sta
 }
 
 void ConfigInterfaceLayer::onOpen() {
+    m_storageAvailable = FileStorage::storageAvailable();
+    String config = FileStorage::readFile("/SensorSPHERE.conf");
+    m_configurationFileAvailable = !config.isEmpty();
+
+    if (m_configurationFileAvailable) {
+        StaticJsonDocument<192> doc;
+        DeserializationError error = deserializeJson(doc, config);
+
+        m_networkConfigurationAvailable = error == DeserializationError::Ok;
+        if (m_networkConfigurationAvailable) {
+            Client::getConfig().m_networkSSID = doc["m_networkSSID"].as<String>();
+            Client::getConfig().m_networkPassword = doc["m_networkPassword"].as<String>();
+
+            if (Client::getConfig().m_networkSSID.isEmpty())
+                m_networkConfigurationAvailable = false;
+        }
+    }
+
+    if (m_networkConfigurationAvailable) {
+        m_continueToMainLayer = true;
+        m_countdownStartTime = millis();
+    } else {
+        setupNetwork();
+    }
+
+    LOG("Storage available: ");
+    LOGLN(m_storageAvailable);
+    LOG("Configuration file available: ");
+    LOGLN(m_configurationFileAvailable);
+    LOG("Network configuration available: ");
+    LOGLN(m_networkConfigurationAvailable);
+}
+
+void ConfigInterfaceLayer::saveConfig() {
+    StaticJsonDocument<128> doc;
+
+    doc["m_networkSSID"] = Client::getConfig().m_networkSSID;
+    doc["m_networkPassword"] = Client::getConfig().m_networkPassword;
+
+    String output = "";
+    serializeJson(doc, output);
+
+    LOG("Saved: ");
+    LOGLN(output);
+    FileStorage::writeFile("/SensorSPHERE.conf", output);
+}
+
+void ConfigInterfaceLayer::setupNetwork() {
     uint8_t mac[6];
     WiFi.macAddress(mac);
     String macSuffix = String(mac[4], HEX) + String(mac[5], HEX);
     macSuffix.toUpperCase();
 
-    apSSID += macSuffix;
+    m_localNetworkSSID += macSuffix;
 
-    WiFi.softAP(apSSID, apPassword);
+    WiFi.softAP(m_localNetworkSSID, m_localNetworkPassword);
 
-    server.on("/", HTTP_GET, [](AsyncWebServerRequest* request) { request->send_P(200, "text/html", index_html); });
+    s_server.on("/", HTTP_GET, [](AsyncWebServerRequest* request) { request->send_P(200, "text/html", index_html); });
 
-    server.on("/get", HTTP_GET, [this](AsyncWebServerRequest* request) {
+    s_server.on("/get", HTTP_GET, [this](AsyncWebServerRequest* request) {
         if (request->hasParam("ssid") && request->hasParam("password")) {
-            ssid = request->getParam("ssid")->value();
-            password = request->getParam("password")->value();
-            Serial.printf("Received SSID: %s, Password: %s\n", ssid.c_str(), password.c_str());
+            Client::getConfig().m_networkSSID = request->getParam("ssid")->value();
+            Client::getConfig().m_networkPassword = request->getParam("password")->value();
+            LOG("Received SSID: ");
+            LOGLN(Client::getConfig().m_networkSSID.c_str());
 
             updateConnectionStatus(NetworkConfigurationStatus::CONNECTING);
-            WiFi.begin(ssid.c_str(), password.c_str());
+            WiFi.begin(Client::getConfig().m_networkSSID.c_str(), Client::getConfig().m_networkPassword.c_str());
             if (WiFi.waitForConnectResult() == WL_CONNECTED) {
                 Serial.println("Connected to Wi-Fi!");
                 updateConnectionStatus(NetworkConfigurationStatus::CONNECTED);
                 request->send(200, "text/plain", "success");
-                connectionSuccessful = true;
-                countdownStartTime = millis();
-                lastRedrawTime = millis();
+                saveConfig();
+                m_continueToMainLayer = true;
+                m_countdownStartTime = millis();
             } else {
                 Serial.println("Failed to connect to Wi-Fi.");
                 updateConnectionStatus(NetworkConfigurationStatus::CONNECTION_FAILED);
@@ -194,43 +239,57 @@ void ConfigInterfaceLayer::onOpen() {
         }
     });
 
-    server.begin();
+    s_server.begin();
 }
 
 void ConfigInterfaceLayer::onDraw() {
-    M5.Lcd.setCursor(0, 100);
-    M5.Lcd.printf("Configuration network");
-    M5.Lcd.setCursor(0, 120);
-    M5.Lcd.printf(" SSID: %s\n", apSSID);
-    M5.Lcd.printf(" Password: %s\n", apPassword);
-    M5.Lcd.printf(" IP Address: %s\n", WiFi.softAPIP().toString().c_str());
-
-    if (m_connectionStatus != NetworkConfigurationStatus::NONE) {
-        M5.Lcd.setCursor(0, 180);
-        M5.Lcd.printf("Status: %s", getConnectionStatusString(m_connectionStatus).c_str());
+    if (!m_storageAvailable) {
+        M5.Lcd.setCursor(0, 80);
+        M5.Lcd.printf("No SD storage available");
     }
 
-    if (connectionSuccessful) {
-        int timeLeft = countdownTime - (millis() - countdownStartTime) / 1000;
-        if (timeLeft > 0) {
-            M5.Lcd.setCursor(0, 220);
-            M5.Lcd.printf("Continuing in %d", timeLeft);
-            LOGLN("" + timeLeft);
+    if (!m_networkConfigurationAvailable) {
+        M5.Lcd.setCursor(0, 100);
+        M5.Lcd.printf("Configuration network");
+        M5.Lcd.setCursor(0, 120);
+        M5.Lcd.printf(" SSID: %s\n", m_localNetworkSSID);
+        M5.Lcd.printf(" Password: %s\n", m_localNetworkPassword);
+        M5.Lcd.printf(" IP Address: %s\n", WiFi.softAPIP().toString().c_str());
+
+        if (m_connectionStatus != NetworkConfigurationStatus::NONE) {
+            M5.Lcd.setCursor(0, 180);
+            M5.Lcd.printf("Status: %s", getConnectionStatusString(m_connectionStatus).c_str());
         }
+    } else {
+        M5.Lcd.setCursor(0, 100);
+        M5.Lcd.printf("Configured network found:");
+        M5.Lcd.setCursor(0, 120);
+        M5.Lcd.printf(Client::getConfig().m_networkSSID.c_str());
+    }
+
+    if (m_continueToMainLayer) {
+        M5.Lcd.setCursor(0, 200);
+        M5.Lcd.printf("Continuing in 5 seconds");
+
+        M5.Lcd.setCursor(20, 240 - 20);
+        M5.Lcd.printf("Reset");
     }
 }
 
 void ConfigInterfaceLayer::onLoop() {
-    if (connectionSuccessful) {
-        if ((millis() - lastRedrawTime) >= redrawInterval) {
-            lastRedrawTime = millis();
-            redraw();
-        }
-        if ((millis() - countdownStartTime) >= countdownTime * 1000) {
+    if (m_continueToMainLayer) {
+        if ((millis() - m_countdownStartTime) >= m_countdownTime) {
             setLayer(InterfaceType::MAIN);
+        }
+
+        if (M5.BtnA.isPressed()) {
+            Client::getConfig().m_networkSSID = "";
+            Client::getConfig().m_networkPassword = "";
+            saveConfig();
+            ESP.restart();
         }
     }
 }
 
-void ConfigInterfaceLayer::onClose() { server.end(); }
+void ConfigInterfaceLayer::onClose() { s_server.end(); }
 } // namespace Core2Client
