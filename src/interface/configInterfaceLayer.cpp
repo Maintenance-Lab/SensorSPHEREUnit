@@ -262,7 +262,7 @@ void ConfigInterfaceLayer::onDraw() {
         }
     } else {
         M5.Lcd.setCursor(0, 100);
-        M5.Lcd.printf("Configured network found:");
+        M5.Lcd.printf("Configured network found");
         M5.Lcd.setCursor(0, 120);
         M5.Lcd.printf(Client::getConfig().m_networkSSID.c_str());
     }

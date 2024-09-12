@@ -6,11 +6,9 @@ namespace Core2Client {
 
 class Client {
   public:
-    static SensorSPHEREConfig& getConfig() { return s_config; }
+    static SensorSPHEREConfig& getConfig();
 
   private:
-    static SensorSPHEREConfig s_config;
-    SensorManager m_sensorManager;
     bool screenOn = false;
 
     /**
@@ -37,7 +35,5 @@ class Client {
      * Discovers and registers all connected sensors.
      * This function scans the available I2C channels and registers any sensors it finds.
      */
-
-    SensorManager& getSensorManager() { return m_sensorManager; }
 };
 } // namespace Core2Client

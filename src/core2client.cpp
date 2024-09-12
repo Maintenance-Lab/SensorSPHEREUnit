@@ -1,6 +1,7 @@
 #include "core2client.h"
 #include "I2CManager.h"
 #include "MQTT.h"
+#include "config.h"
 #include "dataStorage.h"
 #include "interface/interface.h"
 #include "sensorManager.h"
@@ -9,10 +10,11 @@
 #include <M5Core2.h>
 #include <SparkFun_BMI270_Arduino_Library.h>
 #include <driver/i2c.h>
-#include "config.h"
 
 namespace Core2Client {
-SensorSPHEREConfig Client::s_config;
+SensorSPHEREConfig s_config;
+Interface s_interface;
+
 // #define UI_TASK_STACK_SIZE 4096 // Adjust stack size as needed
 // #define UI_TASK_PRIORITY 5 // Adjust task priority as needed
 
@@ -23,8 +25,6 @@ SensorSPHEREConfig Client::s_config;
 //    }
 //}
 
-Interface interface;
-
 void Client::setup() {
     M5.begin(true, true, true, true, kMBusModeOutput, false);
     INITLOG();
@@ -32,15 +32,13 @@ void Client::setup() {
     DataStorage::Initialize();
     // setupUserInterface((Client*)pvParameter, DataStorage::getFileName());
 
-    interface.setup();
-    interface.setLayer(InterfaceType::CONFIG);
+    s_interface.setup();
+    s_interface.setLayer(InterfaceType::CONFIG);
     // xTaskCreatePinnedToCore(uiTask, "UITask", UI_TASK_STACK_SIZE, this, UI_TASK_PRIORITY, NULL, 1);
 
     // I2CManager i2cManager;
     // i2cManager.discoverAllPeripherals();
-    m_sensorManager.discoverAndRegisterSensors();
     // populateSensorScreen(this);
-    // MQTT::initialize();
 }
 
 void Client::updateScreenState() {
@@ -59,11 +57,12 @@ void Client::updateScreenState() {
 void Client::loop() {
     M5.update();
 
-    interface.loop();
-    MQTT::loop();
-    m_sensorManager.gatherDataLoop();
+    s_interface.loop();
+
     updateScreenState();
     // updateUserInterface();
 }
+
+SensorSPHEREConfig& Client::getConfig() { return s_config; }
 
 } // namespace Core2Client

@@ -1,12 +1,11 @@
 #pragma once
-
-#include "utils/logging.h"
-#include <PubSubClient.h>
-#include <WiFi.h>
+#include <Arduino.h>
+#include "connectionStatus.h"
 
 namespace Core2Client {
 namespace MQTT {
-static String MAC = "";
+ConnectionStatus getConnectionStatus();
+const String& getMACAddress();
 
 void setupWifi();
 

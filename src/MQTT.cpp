@@ -1,23 +1,26 @@
 #include "MQTT.h"
+#include "core2client.h"
 #include "utils/periodicExecutor.h"
+#include <PubSubClient.h>
+#include <WiFi.h>
 
 namespace Core2Client {
 namespace MQTT {
-const char* ssid = "sensorspheregateway";
-const char* password = "hahahihi";
-const char* mqtt_server = "10.42.0.1";
-const int mqtt_port = 1883;
-const char* mqtt_username = "admin";
-const char* mqtt_password = "coolrobot";
-// String MAC = "";
+// const char* ssid = "sensorspheregateway";
+// const char* password = "hahahihi";
+static const char* mqtt_server = "10.42.0.1";
+static const int mqtt_port = 1883;
+static const char* mqtt_username = "admin";
+static const char* mqtt_password = "coolrobot";
+static String s_MAC;
+static WiFiClient s_wifiClient;
+static PubSubClient s_pubSubClient(s_wifiClient);
+static String s_baseTopic = "";
+static ConnectionStatus s_connectionStatus;
 
-WiFiClient espClient;
-PubSubClient client(espClient);
-String base_topic = "";
+ConnectionStatus getConnectionStatus() { return s_connectionStatus; }
 
-enum ConnectionStatus { DISCONNECTED, WIFICONNECTED, MQTTCONNECTED };
-
-ConnectionStatus connectionStatus;
+const String& getMACAddress() { return s_MAC; }
 
 void updateConnection();
 PeriodicExecutor updateConnectionExecutor(1000, updateConnection);
@@ -27,13 +30,15 @@ void setupWifi() {}
 void initialize() {
     delay(10);
     WiFi.mode(WIFI_STA);
-    WiFi.begin(ssid, password);
+
+    SensorSPHEREConfig& config = Client::getConfig();
+    WiFi.begin(config.m_networkSSID, config.m_networkPassword);
 
     setupWifi();
-    client.setServer(mqtt_server, mqtt_port);
-    MAC = WiFi.macAddress();
-    base_topic += "data/" + MAC + "/msg";
-    LOGLN("MQTT Topic: " + base_topic);
+    s_pubSubClient.setServer(mqtt_server, mqtt_port);
+    s_MAC = WiFi.macAddress();
+    s_baseTopic += "data/" + s_MAC + "/msg";
+    LOGLN("MQTT Topic: " + s_baseTopic);
 }
 
 void callback(char* topic, byte* payload, unsigned int length) {
@@ -49,15 +54,15 @@ void callback(char* topic, byte* payload, unsigned int length) {
 void updateConnection() {
     auto wifiStatus = WiFi.status();
     if (wifiStatus != WL_CONNECTED)
-        connectionStatus = ConnectionStatus::DISCONNECTED;
-    else if (connectionStatus == ConnectionStatus::DISCONNECTED) {
-        connectionStatus = ConnectionStatus::WIFICONNECTED;
+        s_connectionStatus = ConnectionStatus::DISCONNECTED;
+    else if (s_connectionStatus == ConnectionStatus::DISCONNECTED) {
+        s_connectionStatus = ConnectionStatus::WIFICONNECTED;
     }
 
-    if (connectionStatus != ConnectionStatus::DISCONNECTED && !client.connected()) {
-        if (client.connect(MAC.c_str(), mqtt_username, mqtt_password)) { // Reconnected
-            connectionStatus = ConnectionStatus::MQTTCONNECTED;
-            client.setCallback(callback);
+    if (s_connectionStatus != ConnectionStatus::DISCONNECTED && !s_pubSubClient.connected()) {
+        if (s_pubSubClient.connect(s_MAC.c_str(), mqtt_username, mqtt_password)) {
+            s_connectionStatus = ConnectionStatus::MQTTCONNECTED;
+            s_pubSubClient.setCallback(callback);
             // client.subscribe("intopic");
         }
     }
@@ -65,9 +70,9 @@ void updateConnection() {
 
 void loop() {
     updateConnectionExecutor.update();
-    client.loop();
+    s_pubSubClient.loop();
 }
 
-void writeMessage(const String& message) { client.publish(base_topic.c_str(), message.c_str()); }
+void writeMessage(const String& message) { s_pubSubClient.publish(s_baseTopic.c_str(), message.c_str()); }
 } // namespace MQTT
 } // namespace Core2Client
