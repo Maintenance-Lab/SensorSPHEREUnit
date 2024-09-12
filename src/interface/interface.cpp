@@ -54,6 +54,8 @@ void displayBattery() {
 }
 
 void Interface::loop() {
+    m_batteryRefresh.update();
+    
     if (m_currentInterfaceType != InterfaceType::NONE) {
         m_interfaceLayers[m_currentInterfaceType]->onLoop();
     }
@@ -65,7 +67,7 @@ void Interface::loop() {
 
         M5.Lcd.drawCentreString("SensorSPHERE", 0, 30, 2);
         M5.Lcd.drawLine(0, 60, 178, 60, TFT_LIGHTGREY);
-        
+
         displayBattery();
 
         if (m_currentInterfaceType != InterfaceType::NONE) {

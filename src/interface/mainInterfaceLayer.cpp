@@ -22,10 +22,10 @@ void displaySensors() {
     for (const auto& unit : s_sensorManager.getConnectedUnits()) {
         M5.Lcd.setCursor(10, yPosition);
 
-        if(s_selectedSensorIndex == index){
-        M5.Lcd.printf(">  %s", unit->getModel().c_str());
-        }else{
-        M5.Lcd.printf("%d. %s", index + 1, unit->getModel().c_str());
+        if (s_selectedSensorIndex == index) {
+            M5.Lcd.printf(">  %s", unit->getModel().c_str());
+        } else {
+            M5.Lcd.printf("%d. %s", index + 1, unit->getModel().c_str());
         }
         index++;
         yPosition += 20;
