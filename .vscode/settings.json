@@ -55,7 +55,10 @@
         "complex": "cpp",
         "typeindex": "cpp",
         "m5core2.h": "c",
-        "regex": "cpp"
+        "regex": "cpp",
+        "bitset": "cpp",
+        "condition_variable": "cpp",
+        "mutex": "cpp"
     },
     "cmake.configureOnOpen": true
 }

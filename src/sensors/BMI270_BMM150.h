@@ -15,7 +15,8 @@ class BMI270_BMM150 : public Sensor {
     BMI270_BMM150(Unit* unit) : Sensor(unit) {}
 
     const String getName() const override { return "BMI270 BMM150"; }
-    uint8_t getAddress() const override { return ADDRESS; }
+    uint8_t getAddress() const override {
+       return ADDRESS; }
 
     bool testConnection() override;
     void gatherData() override;

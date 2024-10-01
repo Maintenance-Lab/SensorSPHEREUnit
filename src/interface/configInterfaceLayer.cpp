@@ -10,6 +10,8 @@
 
 namespace Core2Client {
 static AsyncWebServer s_server = AsyncWebServer(80);
+static String s_receivedSSID, s_receivedPassword;
+static AsyncWebServerRequest* s_receivedRequest;
 static const char index_html[] PROGMEM = R"rawliteral(
 <!DOCTYPE HTML>
 <html lang="en">
@@ -196,8 +198,6 @@ void ConfigInterfaceLayer::saveConfig() {
     String output = "";
     serializeJson(doc, output);
 
-    LOG("Saved: ");
-    LOGLN(output);
     FileStorage::writeFile("/SensorSPHERE.conf", output);
 }
 
@@ -217,23 +217,13 @@ void ConfigInterfaceLayer::setupNetwork() {
         if (request->hasParam("ssid") && request->hasParam("password")) {
             Client::getConfig().m_networkSSID = request->getParam("ssid")->value();
             Client::getConfig().m_networkPassword = request->getParam("password")->value();
-            LOG("Received SSID: ");
-            LOGLN(Client::getConfig().m_networkSSID.c_str());
 
             updateConnectionStatus(NetworkConfigurationStatus::CONNECTING);
-            WiFi.begin(Client::getConfig().m_networkSSID.c_str(), Client::getConfig().m_networkPassword.c_str());
-            if (WiFi.waitForConnectResult() == WL_CONNECTED) {
-                Serial.println("Connected to Wi-Fi!");
-                updateConnectionStatus(NetworkConfigurationStatus::CONNECTED);
-                request->send(200, "text/plain", "success");
-                saveConfig();
-                m_continueToMainLayer = true;
-                m_countdownStartTime = millis();
-            } else {
-                Serial.println("Failed to connect to Wi-Fi.");
-                updateConnectionStatus(NetworkConfigurationStatus::CONNECTION_FAILED);
-                request->send(500, "text/plain", "failed");
-            }
+
+            // We can't block this task (will cause the task watchdog to trigger), so we store the request and the parameters and handle it in the loop
+            s_receivedRequest = request;
+            s_receivedSSID = Client::getConfig().m_networkSSID.c_str();
+            s_receivedPassword = Client::getConfig().m_networkPassword.c_str();
         } else {
             request->send(400, "text/plain", "Missing parameters");
         }
@@ -277,6 +267,23 @@ void ConfigInterfaceLayer::onDraw() {
 }
 
 void ConfigInterfaceLayer::onLoop() {
+    if (!s_receivedSSID.isEmpty() && !m_continueToMainLayer) {
+        WiFi.begin(s_receivedSSID.c_str(), s_receivedPassword.c_str());
+        if (WiFi.waitForConnectResult(2500) == WL_CONNECTED) {
+            Serial.println("Connected to Wi-Fi!");
+            updateConnectionStatus(NetworkConfigurationStatus::CONNECTED);
+            s_receivedRequest->send(200, "text/plain", "success");
+            saveConfig();
+            m_continueToMainLayer = true;
+            m_countdownStartTime = millis();
+        } else {
+            Serial.println("Failed to connect to Wi-Fi.");
+            updateConnectionStatus(NetworkConfigurationStatus::CONNECTION_FAILED);
+            s_receivedRequest->send(500, "text/plain", "failed");
+        }
+        s_receivedSSID = "";
+        s_receivedPassword = "";
+    }
     if (m_continueToMainLayer) {
         if ((millis() - m_countdownStartTime) >= m_countdownTime) {
             setLayer(InterfaceType::MAIN);

@@ -18,5 +18,7 @@ void reConnect();
 void loop();
 
 void writeMessage(const String& message);
+
+void handshake();
 } // namespace MQTT
 } // namespace Core2Client

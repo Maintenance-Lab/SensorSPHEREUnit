@@ -16,9 +16,6 @@ void displaySensors() {
     int yPosition = 110;
     int index = 0;
 
-    M5.Lcd.setCursor(10, 90);
-    M5.Lcd.printf("Connected Sensors");
-
     for (const auto& unit : s_sensorManager.getConnectedUnits()) {
         M5.Lcd.setCursor(10, yPosition);
 
@@ -31,9 +28,11 @@ void displaySensors() {
         yPosition += 20;
     }
 
+    M5.Lcd.setCursor(10, 90);
     if (index == 0) {
-        M5.Lcd.setCursor(10, 40);
-        M5.Lcd.printf("No sensors connected.");
+        M5.Lcd.printf("No sensors connected");
+    } else {
+        M5.Lcd.printf("Connected Sensors");
     }
 }
 
@@ -104,4 +103,7 @@ void MainInterfaceLayer::onLoop() {
 }
 
 void MainInterfaceLayer::onClose() {}
+
+const std::vector<std::unique_ptr<Unit>>& MainInterfaceLayer::getConnectedUnits() { return s_sensorManager.getConnectedUnits(); }
+
 } // namespace Core2Client

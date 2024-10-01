@@ -35,19 +35,19 @@ void displayBattery() {
     M5.Lcd.setTextSize(1);
     if (batteryLevel > 75) {
         M5.Lcd.setTextColor(TFT_GREEN);
-        M5.Lcd.drawRightString("[|||||] ", 318, 1, 1); // Full Battery
+        M5.Lcd.drawRightString("[|||||] ", 318, 1, 1); 
     } else if (batteryLevel > 50) {
         M5.Lcd.setTextColor(TFT_YELLOW);
-        M5.Lcd.drawRightString("[|||| ] ", 318, 1, 1); // 75% Battery
+        M5.Lcd.drawRightString("[|||| ] ", 318, 1, 1); 
     } else if (batteryLevel > 25) {
         M5.Lcd.setTextColor(TFT_ORANGE);
-        M5.Lcd.drawRightString("[|||  ] ", 318, 1, 1); // 50% Battery
+        M5.Lcd.drawRightString("[|||  ] ", 318, 1, 1); 
     } else if (batteryLevel > 10) {
         M5.Lcd.setTextColor(TFT_RED);
-        M5.Lcd.drawRightString("[||   ] ", 318, 1, 1); // 25% Battery
+        M5.Lcd.drawRightString("[||   ] ", 318, 1, 1); 
     } else {
         M5.Lcd.setTextColor(TFT_RED);
-        M5.Lcd.drawRightString("[|    ] ", 318, 1, 1); // Low Battery
+        M5.Lcd.drawRightString("[|    ] ", 318, 1, 1); 
     }
     M5.Lcd.setTextSize(2);
     M5.Lcd.setTextColor(TFT_WHITE);
@@ -55,10 +55,7 @@ void displayBattery() {
 
 void Interface::loop() {
     m_batteryRefresh.update();
-    
-    if (m_currentInterfaceType != InterfaceType::NONE) {
-        m_interfaceLayers[m_currentInterfaceType]->onLoop();
-    }
+
     if (m_redraw) {
         M5.Lcd.fillRect(0, 0, 320, 240, BLACK);
 
@@ -75,6 +72,10 @@ void Interface::loop() {
         }
 
         m_redraw = false;
+    }
+
+    if (m_currentInterfaceType != InterfaceType::NONE) {
+        m_interfaceLayers[m_currentInterfaceType]->onLoop();
     }
 }
 
