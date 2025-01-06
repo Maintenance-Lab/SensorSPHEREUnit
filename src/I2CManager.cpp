@@ -1,13 +1,4 @@
 #include "I2CManager.h"
-#include "core2client.h"
-#include "mediators/PaHUB.h"
-#include "sensorUnitDefinitionRegistry.h"
-#include "units/IMU.h"
-#include "units/unit.h"
-#include "utils/executionTimer.h"
-#include "utils/logging.h"
-#include "utils/periodicExecutor.h"
-
 
 namespace Core2Client {
 void I2CManager::discoverAllPeripherals() {

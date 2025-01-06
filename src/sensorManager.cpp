@@ -4,6 +4,7 @@
 #include "utils/executionTimer.h"
 #include "utils/logging.h"
 #include "utils/periodicExecutor.h"
+#include <Wire.h>
 
 namespace Core2Client {
 #define TCA9548A_I2C_ADDRESS 0x70
@@ -28,32 +29,34 @@ void SensorManager::discoverAndRegisterSensors() {
     m_isUsingMultiplexer = tca.testConnection();
     LOG("IsUsingMultiplexer: ");
     LOGLN(m_isUsingMultiplexer);
-    discoverActiveAddresses(0, 127);
+    //discoverActiveAddresses(0, 127);
     if (m_isUsingMultiplexer) {
         for (uint8_t channel = 0; channel < TCA9548A_MAX_CHANNELS; channel++) {
             if (m_multiplexer.selectChannel(channel) == 0) {
-                detectI2CSensors(channel);
+                detectI2CSensors(channel, Wire);
+                detectI2CSensors(channel, Wire1);
             }
         }
     } else {
-        detectI2CSensors(0);
+        detectI2CSensors(0, Wire);
+        detectI2CSensors(0, Wire1);
     }
     serialPrintAvailableSensors();
 }
 
-void SensorManager::detectI2CSensors(uint8_t channel) {
+void SensorManager::detectI2CSensors(uint8_t channel, TwoWire wire) {
     for (const auto& unitDefinition : m_sensorRegistry.getRegisteredUnitDefinitions()) {
+        LOGLN(unitDefinition->getModel().c_str());
         bool allAddressesDetected = true;
         for (const auto& sensorDefinition : unitDefinition->getSensorFactories()) {
             const uint8_t& address = sensorDefinition.first;
             const std::vector<SensorFactory>& factories = sensorDefinition.second;
 
-            Wire.beginTransmission(address);
-            if (Wire.endTransmission() != 0) {
+            wire.beginTransmission(address);
+            if (wire.endTransmission() != 0) {
                 allAddressesDetected = false;
             }
         }
-        LOG("Sensor unit ");
         LOG(unitDefinition->getModel().c_str());
         LOGLN(allAddressesDetected ? " detected" : " not detected");
         if (allAddressesDetected) {

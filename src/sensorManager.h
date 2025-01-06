@@ -7,6 +7,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <Wire.h>
 
 namespace Core2Client {
 #define TCA9548A_I2C_ADDRESS 0x70
@@ -18,7 +19,7 @@ class SensorManager {
     bool m_isUsingMultiplexer;
     std::vector<std::unique_ptr<Unit>> m_connectedUnits;
 
-    void detectI2CSensors(uint8_t channel);
+    void detectI2CSensors(uint8_t channel, TwoWire wire);
     void serialPrintAvailableSensors();
 
   public:
@@ -32,7 +33,7 @@ class SensorManager {
 
     void discoverAndRegisterSensors();
     bool getIsUsingMultiplexer() const;
-    void searchForSensorWithAddress(uint8_t address);
+    //void searchForSensorWithAddress(uint8_t address);
     void gatherDataLoop();
     void gatherData();
     const std::vector<std::unique_ptr<Unit>>& getConnectedUnits() const { return m_connectedUnits; }
