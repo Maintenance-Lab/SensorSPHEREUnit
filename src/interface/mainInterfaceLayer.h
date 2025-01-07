@@ -15,6 +15,6 @@ class MainInterfaceLayer : public InterfaceLayer {
     virtual void onLoop();
     virtual void onClose();
 
-    static const std::vector<std::unique_ptr<Unit>>& getConnectedUnits();
+    //static const std::vector<std::unique_ptr<Unit>>& getConnectedUnits();
 };
 } // namespace Core2Client

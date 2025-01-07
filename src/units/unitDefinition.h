@@ -6,7 +6,7 @@
 #include <memory>
 #include <sensors/sensor.h>
 
-
+/*
 namespace Core2Client {
 class Unit;
 using SensorFactory = std::function<std::unique_ptr<Sensor>(Unit* unit)>;
@@ -50,3 +50,4 @@ template <typename T> class UnitDefinition : public UnitDefinitionBase {
     }
 };
 } // namespace Core2Client
+*/

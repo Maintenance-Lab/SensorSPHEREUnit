@@ -58,7 +58,9 @@
         "regex": "cpp",
         "bitset": "cpp",
         "condition_variable": "cpp",
-        "mutex": "cpp"
+        "mutex": "cpp",
+        "list": "cpp",
+        "future": "cpp"
     },
     "cmake.configureOnOpen": true
 }

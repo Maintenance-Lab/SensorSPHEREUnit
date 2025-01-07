@@ -2,13 +2,13 @@
 
 #include "ClosedCube_TCA9548A.h"
 #include "sensor.h"
-#include "sensorUnitDefinitionRegistry.h"
 #include "utils/periodicExecutor.h"
 #include <memory>
 #include <string>
 #include <vector>
 #include <Wire.h>
 
+/*
 namespace Core2Client {
 #define TCA9548A_I2C_ADDRESS 0x70
 
@@ -29,7 +29,7 @@ class SensorManager {
 
     // TODO: define own functionality for multiplexer (TCA9548A) in PaHUB
     SensorManager()
-        : m_multiplexer(TCA9548A_I2C_ADDRESS), m_isUsingMultiplexer(false), pe(10, [this]() { gatherData(); })/*, timer(1000, [this] {Serial.println(count); count = 0;})*/ {}
+        : m_multiplexer(TCA9548A_I2C_ADDRESS), m_isUsingMultiplexer(false), pe(10, [this]() { gatherData(); }), timer(1000, [this] {Serial.println(count); count = 0;}) {}
 
     void discoverAndRegisterSensors();
     bool getIsUsingMultiplexer() const;
@@ -40,3 +40,4 @@ class SensorManager {
 };
 
 } // namespace Core2Client
+*/

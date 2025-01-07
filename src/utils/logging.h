@@ -1,7 +1,7 @@
 #pragma once
 
 #define LOG
-#define UART_BAUD 9600
+#define UART_BAUD 115200
 
 #ifdef LOG
 #include <M5Core2.h>

@@ -3,6 +3,7 @@
 #include <dataStorage.h>
 #include <utils/logging.h>
 
+/*
 #define __MBED__
 namespace Core2Client {
 bool BMI270_BMM150::testConnection() {
@@ -13,8 +14,7 @@ bool BMI270_BMM150::testConnection() {
     LOGLN(success);
     LOGLN(status);
     return success && status;
-*/
-    Wire.begin();
+
     auto a = imu.beginI2C(i2cAddress, Wire);
     bool success = a == BMI2_OK;
     LOG("BMI270_BMM150::testConnection(): ");
@@ -59,3 +59,4 @@ void BMI270_BMM150::gatherData() {
     DataStorage::StoreData(output + "\n");
 }
 } // namespace Core2Client
+*/

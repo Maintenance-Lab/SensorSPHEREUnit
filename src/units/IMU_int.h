@@ -1,22 +1,32 @@
 #pragma once
 
-#include "unit.h"
 #include "UnitDefinition.h"
-#include "sensors/MPU6886_int.h"
+#include "unit.h"
+#include <I2C_MPU6886.h>
 
 namespace Core2Client {
-
 class IMU_int : public Unit {
   public:
-    const String getManufacturer() const override { return "M5Stack"; }
-    const String getModel() const override { return "IMU_int"; }
-};
-
-class IMU_intDefinition : public UnitDefinition<IMU_int> {
-  public:
-    IMU_intDefinition() : UnitDefinition() { registerSensor<MPU6886_int>(MPU6886_int::ADDRESS); }
+    IMU_int() : m_imu(I2C_MPU6886_DEFAULT_ADDRESS, Wire1) {}
 
     const String getManufacturer() const override { return "M5Stack"; }
     const String getModel() const override { return "IMU_int"; }
+
+    virtual void gatherData() override {
+        struct Data {
+            float gyroX, gyroY, gyroZ;
+        };
+        Data data;
+        m_imu.getGyro(&data.gyroX, &data.gyroY, &data.gyroZ);
+        LOG(data.gyroX);
+        LOG(" ");
+        LOG(data.gyroY);
+        LOG(" ");
+        LOG(data.gyroZ);
+    }
+    virtual bool testSensorConnection() override { return m_imu.begin() != -1; }
+
+  private:
+    I2C_MPU6886 m_imu;
 };
 } // namespace Core2Client

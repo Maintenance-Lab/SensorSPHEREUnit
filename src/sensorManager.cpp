@@ -5,7 +5,7 @@
 #include "utils/logging.h"
 #include "utils/periodicExecutor.h"
 #include <Wire.h>
-
+/*
 namespace Core2Client {
 #define TCA9548A_I2C_ADDRESS 0x70
 
@@ -80,10 +80,10 @@ void SensorManager::serialPrintAvailableSensors() {
         LOG(unit->getModel().c_str());
         LOG(" by ");
         LOGLN(unit->getManufacturer().c_str());
-        for (const auto& sensor : unit->getSensors()) {
-            LOG("   Sensor name: ");
-            LOGLN(sensor->getName().c_str());
-        }
+        //for (const auto& sensor : unit->getSensors()) {
+        //    LOG("   Sensor name: ");
+        //    LOGLN(sensor->getName().c_str());
+        //}
     }
 }
 
@@ -113,3 +113,4 @@ void SensorManager::gatherData() {
     }
 }
 } // namespace Core2Client
+*/

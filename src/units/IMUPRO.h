@@ -1,29 +1,25 @@
 #pragma once
-
-#include "UnitDefinition.h"
-//#include "sensors/BMP280.h"
-#include "sensors/BMI270_BMM150.h"
-//#include "sensors/BMM150.h"
 #include "unit.h"
 
+#define BIM270_SENSOR_ADDR 0x68
+#define BMP280_SENSOR_ADDR 0x76
 
 namespace Core2Client {
 
 class IMUPRO : public Unit {
   public:
+    //IMUPRO() : bmi(), bmp(&Wire) {}
+
     const String getManufacturer() const override { return "M5Stack"; }
     const String getModel() const override { return "IMU PRO"; }
-};
 
-class IMUPRODefinition : public UnitDefinition<IMUPRO> {
-  public:
-    IMUPRODefinition() : UnitDefinition() {
-        //registerSensor<BMP280>(BMP280::ADDRESS);
-        registerSensor<BMI270_BMM150>(BMI270_BMM150::ADDRESS);
-        //registerSensor<BMM150>(BMM150::ADDRESS);
+    virtual void gatherData() override {}
+
+    virtual bool testSensorConnection() override {
     }
 
-    const String getManufacturer() const override { return "M5Stack"; }
-    const String getModel() const override { return "IMU PRO"; }
+  private:
+    //BMI270::BMI270 bmi;
+    //Adafruit_BMP280 bmp;
 };
 } // namespace Core2Client

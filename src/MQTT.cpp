@@ -6,6 +6,7 @@
 #include <ArduinoJson.h>
 #include <PubSubClient.h>
 #include <WiFi.h>
+#include "utils/logging.h"
 
 namespace Core2Client {
 namespace MQTT {
@@ -88,11 +89,11 @@ void handshake() {
     JsonArray sensors = doc.createNestedArray("sensors");
 
     // Add sensor details
-    for (auto& unit : MainInterfaceLayer::getConnectedUnits()) {
-        JsonObject sensor = sensors.createNestedObject();
-        sensor["manufacturer"] = unit->getModel().c_str();
-        sensor["model"] = unit->getManufacturer().c_str();
-    }
+    //for (auto& unit : MainInterfaceLayer::getConnectedUnits()) {
+    //    JsonObject sensor = sensors.createNestedObject();
+    //    sensor["manufacturer"] = unit->getModel().c_str();
+    //    sensor["model"] = unit->getManufacturer().c_str();
+    //}
 
     static char buffer[512];
     size_t n = serializeJson(doc, buffer);
