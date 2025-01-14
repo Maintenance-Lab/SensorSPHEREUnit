@@ -6,7 +6,6 @@
 #include <memory>
 #include <string>
 #include <vector>
-#include <Wire.h>
 
 /*
 namespace Core2Client {

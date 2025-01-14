@@ -1,5 +1,6 @@
 #pragma once
 
+/*
 #include "ClosedCube_SHT31D.h"
 #include "dataStorage.h"
 #include "sensors/sensor.h"
@@ -34,3 +35,4 @@ class SHT30 : public Sensor {
     }
 };
 } // namespace Core2Client
+*/

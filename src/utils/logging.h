@@ -11,6 +11,7 @@
     {                                                                                                                  \
         Serial.begin(UART_BAUD);                                                                                       \
         Serial.println("Logging enabled. Warning: This will affect the performance of the device.");                   \
+        esp_log_level_set("*", ESP_LOG_NONE);                                                                       \
     }
 #define LOGF(...) Serial.printf(__VA_ARGS__);
 #define LOG(...) Serial.print(__VA_ARGS__);

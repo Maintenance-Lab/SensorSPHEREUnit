@@ -1,10 +1,9 @@
 #pragma once
-//#include "M5UnitENV.h"
+/*
+#include "sensorLibs/QMP6988.h"
+#include "sensorLibs/SHT3X.h"
 #include "unit.h"
-#include "utils/constants.h"
-#include <QMP6988.h>
-#include <SHT3X.h>
-#include <utils/logging.h>
+#include <unordered_map>
 
 namespace Core2Client {
 
@@ -57,41 +56,13 @@ const std::unordered_map<Repeatability, PeriodicDataAcquisitionMode> repeatabili
 
 class ENV3 : public Unit {
   public:
-    const PeriodicDataAcquisitionMode mode = repeatabilityToPeriodicDataAcquisitionMode.at(Repeatability::HIGH_2S);
+    const PeriodicDataAcquisitionMode mode = repeatabilityToPeriodicDataAcquisitionMode.at(
+        Repeatability::HIGH_2S); //<--- CHANGE THIS TO YOUR DESIRED REPEATABILITY
     const String getManufacturer() const override { return "M5Stack"; }
     const String getModel() const override { return "ENV3"; }
 
-    virtual void gatherData() override {
-        qmp.update();
-
-        // Instead of sht3x.update(), read from SHT3X manually in periodic mode
-        float cTemp = 0.0f;
-        float humidity = 0.0f;
-        if (readSHT3xPeriodicData(cTemp, humidity)) {
-            float combinedTemp = (qmp.cTemp + cTemp) / 2.0f;
-
-            LOG("ENV3 gather data: ");
-            LOG(qmp.altitude);
-            LOG(" ");
-            LOG(combinedTemp);
-            LOG(" ");
-            LOG(qmp.pressure);
-            LOG(" ");
-            LOG(humidity);
-            LOGLN("");
-        }
-    }
-
-    virtual bool testSensorConnection() override {
-        bool begin = qmp.begin(&Wire, QMP6988_SLAVE_ADDRESS_L, SDA_EXTERNAL, SCL_EXTERNAL, 400000U) &&
-                     sht3x.begin(&Wire, SHT3X_I2C_ADDR, SDA_EXTERNAL, SCL_EXTERNAL, 400000U);
-
-        if (!begin) {
-            return false;
-        }
-
-        return setSHT3xPeriodicMode();
-    }
+    virtual void gatherData() override;
+    virtual bool testSensorConnection() override;
 
   private:
     QMP6988 qmp;
@@ -101,18 +72,19 @@ class ENV3 : public Unit {
     /**
      * Sends an I2C command to put SHT3X into continuous measurement based on selected mode
      */
+    /*
     bool setSHT3xPeriodicMode() {
         Wire.beginTransmission(SHT3X_I2C_ADDR);
         Wire.write(mode.mostSignificantByte);
         Wire.write(mode.leastSignificantByte);
         return (Wire.endTransmission() == 0);
     }
-
     /**
      * Reads from the SHT3X data registers in periodic mode.
      * Returns true if 6 bytes were read successfully,
      * giving valid temperature (°C) and humidity (%).
      */
+/*
     bool readSHT3xPeriodicData(float& cTemp, float& humidity) {
         if ((millis() - lastMeasurementStart) > mode.conversionTime) {
             lastMeasurementStart = millis();
@@ -140,3 +112,4 @@ class ENV3 : public Unit {
     }
 };
 } // namespace Core2Client
+*/

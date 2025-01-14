@@ -4,7 +4,6 @@
 #include "utils/executionTimer.h"
 #include "utils/logging.h"
 #include "utils/periodicExecutor.h"
-#include <Wire.h>
 /*
 namespace Core2Client {
 #define TCA9548A_I2C_ADDRESS 0x70

@@ -1,12 +1,13 @@
 #include "MQTT.h"
 #include "core2client.h"
 #include "interface/mainInterfaceLayer.h"
+#include "utils/logging.h"
 #include "utils/periodicExecutor.h"
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <PubSubClient.h>
 #include <WiFi.h>
-#include "utils/logging.h"
+#include "sensorRegistry.h"
 
 namespace Core2Client {
 namespace MQTT {
@@ -53,9 +54,8 @@ void callback(char* topic, byte* payload, unsigned int length) {
 }
 
 void updateConnection() {
-    handshake();
+    // handshake();
     auto wifiStatus = WiFi.status();
-    LOGLN(wifiStatus);
     if (wifiStatus != WL_CONNECTED) {
         // WiFi.reconnect(); Optional, but it will try to reconnect to WiFi
         s_connectionStatus = ConnectionStatus::DISCONNECTED;
@@ -67,7 +67,7 @@ void updateConnection() {
         if (s_pubSubClient.connect(s_MAC.c_str(), mqtt_username, mqtt_password)) {
             s_connectionStatus = ConnectionStatus::MQTTCONNECTED;
             s_pubSubClient.setCallback(callback);
-            
+
             // client.subscribe("intopic");
         }
     }
@@ -78,9 +78,7 @@ void loop() {
     s_pubSubClient.loop();
 }
 
-void writeMessage(const String& message) { 
-    //s_pubSubClient.publish(s_baseTopic.c_str(), message.c_str());
-     }
+void writeMessage(const String& message) { s_pubSubClient.publish(s_baseTopic.c_str(), message.c_str()); }
 
 void handshake() {
     StaticJsonDocument<512> doc;
@@ -89,23 +87,23 @@ void handshake() {
     JsonArray sensors = doc.createNestedArray("sensors");
 
     // Add sensor details
-    //for (auto& unit : MainInterfaceLayer::getConnectedUnits()) {
-    //    JsonObject sensor = sensors.createNestedObject();
-    //    sensor["manufacturer"] = unit->getModel().c_str();
-    //    sensor["model"] = unit->getManufacturer().c_str();
-    //}
+     for (auto& unit : SensorRegistry::getConnectedUnits()) {
+        JsonObject sensor = sensors.createNestedObject();
+        sensor["manufacturer"] = unit->getModel().c_str();
+        sensor["model"] = unit->getManufacturer().c_str();
+    }
 
     static char buffer[512];
     size_t n = serializeJson(doc, buffer);
     buffer[511] = '\0';
     String s = "AAA " + String(buffer);
-    //s_pubSubClient.publish(s_baseTopic.c_str(), buffer, n);
-    //s_pubSubClient.publish(s_baseTopic.c_str(), s.c_str());
+    // s_pubSubClient.publish(s_baseTopic.c_str(), buffer, n);
+    // s_pubSubClient.publish(s_baseTopic.c_str(), s.c_str());
     s_pubSubClient.publish(s_baseTopic.c_str(), "{\"test\": \"test\"}");
-    LOGLN("Handshake topic: ");
-    LOGLN(s_baseTopic.c_str());
-    LOGLN("Handshake sent: ");
-    LOGLN(buffer);
+    //LOGLN("Handshake topic: ");
+    //LOGLN(s_baseTopic.c_str());
+    //LOGLN("Handshake sent: ");
+    //LOGLN(buffer);
 }
 } // namespace MQTT
 } // namespace Core2Client

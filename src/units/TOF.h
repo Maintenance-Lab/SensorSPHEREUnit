@@ -3,6 +3,8 @@
 #include "VL53L0X.h"
 #include "utils/constants.h"
 #include <utils/logging.h>
+#include "dataStorage.h"
+#include <ArduinoJson.h>
 
 namespace Core2Client {
 
@@ -13,8 +15,13 @@ class TOF : public Unit {
     const String getModel() const override { return "Ultrasonic"; }
 
     virtual void gatherData() override {
-        if ((millis() - lastMeasurementStart) > timeout) { //Just in case we're looping faster than the sensor
-            LOGLN(lox.readRangeContinuousMillimeters());
+        if ((millis() - lastMeasurementStart) > timeout) { // Just in case we're looping faster than the sensor
+            JsonDocument doc;
+            doc["sensor"] = getModel();
+            doc["d"]["t"] = millis();
+            doc["d"]["mm"] = lox.readRangeContinuousMillimeters();
+
+            DataStorage::StoreData(doc);
         }
     }
 

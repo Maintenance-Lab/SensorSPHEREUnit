@@ -1,24 +1,25 @@
 #include "mainInterfaceLayer.h"
 #include "MQTT.h"
 #include "core2client.h"
+#include "sensorRegistry.h"
 #include <M5Core2.h>
+#include "utils/logging.h"
+#include "utils/timer.h"
 
 namespace Core2Client {
 static ConnectionStatus s_previousConnectionStatus = ConnectionStatus::DISCONNECTED;
-// static SensorManager s_sensorManager;
-static uint32_t s_selectedSensorIndex = 0;
+static int32_t s_selectedSensorIndex = 0;
 
 void MainInterfaceLayer::onOpen() {
-    // s_sensorManager.discoverAndRegisterSensors();
+    SensorRegistry::gatherConnectedSensors();
     MQTT::initialize();
 }
 
 void displaySensors() {
-    int yPosition = 110;
-    int index = 0;
+    int32_t yPosition = 110;
+    int32_t index = 0;
 
-    /*
-    for (const auto& unit : s_sensorManager.getConnectedUnits()) {
+    for (const auto* unit : SensorRegistry::getConnectedUnits()) {
         M5.Lcd.setCursor(10, yPosition);
 
         if (s_selectedSensorIndex == index) {
@@ -29,7 +30,6 @@ void displaySensors() {
         index++;
         yPosition += 20;
     }
-    */
 
     M5.Lcd.setCursor(10, 90);
     if (index == 0) {
@@ -59,16 +59,15 @@ void MainInterfaceLayer::onDraw() {
     M5.Lcd.setTextColor(TFT_WHITE);
     M5.Lcd.setTextSize(2);
 
-    /*
-        if (s_sensorManager.getConnectedUnits().size() == 0)
-            M5.Lcd.setTextColor(TFT_DARKGREY);
+    if (SensorRegistry::getConnectedUnits().size() == 0)
+        M5.Lcd.setTextColor(TFT_DARKGREY);
 
-        M5.Lcd.setCursor(20, 220);
-        M5.Lcd.printf("Select");
+    M5.Lcd.setCursor(20, 220);
+    M5.Lcd.printf("Select");
 
-        if (s_sensorManager.getConnectedUnits().size() < 2)
-            M5.Lcd.setTextColor(TFT_DARKGREY);
-    */
+    if (SensorRegistry::getConnectedUnits().size() < 2)
+        M5.Lcd.setTextColor(TFT_DARKGREY);
+
     M5.Lcd.setCursor(132, 220);
     M5.Lcd.printf("Prev");
 
@@ -81,16 +80,20 @@ void MainInterfaceLayer::onDraw() {
 }
 
 void MainInterfaceLayer::onLoop() {
+    //Timer timer;
     MQTT::loop();
-    // s_sensorManager.gatherDataLoop();
+    //timer.print("MQTT loop");
+
+    //Timer timer2;
+    SensorRegistry::gatherDataLoop();
+    //timer2.print("Gather data loop");
+
     ConnectionStatus currentConnectionStatus = MQTT::getConnectionStatus();
     if (s_previousConnectionStatus != currentConnectionStatus) {
         s_previousConnectionStatus = currentConnectionStatus;
         redraw();
     }
-
-    uint32_t unitCount = 0;
-    // uint32_t unitCount = (uint32_t)s_sensorManager.getConnectedUnits().size();
+    int32_t unitCount = (int32_t)SensorRegistry::getConnectedUnits().size();
     if (M5.BtnA.isPressed()) {
 
     } else if (M5.BtnB.isPressed()) {
@@ -98,19 +101,17 @@ void MainInterfaceLayer::onLoop() {
         if (s_selectedSensorIndex < 0) {
             s_selectedSensorIndex = unitCount - 1;
         }
+        redraw();
     } else if (M5.BtnC.isPressed()) {
         s_selectedSensorIndex++;
 
-        if (s_selectedSensorIndex > unitCount) {
+        if (s_selectedSensorIndex > unitCount - 1) {
             s_selectedSensorIndex = 0;
         }
+        redraw();
     }
 }
 
 void MainInterfaceLayer::onClose() {}
-
-//const std::vector<std::unique_ptr<Unit>>& MainInterfaceLayer::getConnectedUnits() {
-//    return s_sensorManager.getConnectedUnits();
-//}
 
 } // namespace Core2Client
