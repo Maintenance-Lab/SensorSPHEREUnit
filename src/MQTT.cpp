@@ -8,6 +8,7 @@
 #include <PubSubClient.h>
 #include <WiFi.h>
 #include "sensorRegistry.h"
+#include "comm_protocol.h"
 
 namespace Core2Client {
 namespace MQTT {
@@ -16,9 +17,9 @@ static const int mqtt_port = 1883;
 static const char* mqtt_username = "admin";
 static const char* mqtt_password = "coolrobot";
 static String s_MAC;
-static String s_handshakeTopic = "data/fiets/msg";
+static String s_handshakeTopic = "data/config/msg";
 static WiFiClient s_wifiClient;
-static PubSubClient s_pubSubClient(s_wifiClient);
+PubSubClient s_pubSubClient(s_wifiClient);
 static String s_baseTopic = "";
 static ConnectionStatus s_connectionStatus;
 
@@ -28,6 +29,10 @@ const String& getMACAddress() { return s_MAC; }
 
 void updateConnection();
 PeriodicExecutor updateConnectionExecutor(1000, updateConnection);
+
+void hartbeat();
+PeriodicExecutor updateHartbeatExecutor(30000, hartbeat);
+
 
 void initialize() {
     WiFi.mode(WIFI_STA);
@@ -41,6 +46,9 @@ void initialize() {
     s_pubSubClient.setServer(mqtt_server, mqtt_port);
     s_baseTopic += "data/" + s_MAC + "/msg";
     LOGLN("MQTT Topic: " + s_baseTopic);
+
+    Comm_Protocol::announce();
+    LOGLN("Announced to gateway");
 }
 
 void callback(char* topic, byte* payload, unsigned int length) {
@@ -56,6 +64,7 @@ void callback(char* topic, byte* payload, unsigned int length) {
 void updateConnection() {
     // handshake();
     auto wifiStatus = WiFi.status();
+    // LOGLN(wifiStatus);
     if (wifiStatus != WL_CONNECTED) {
         // WiFi.reconnect(); Optional, but it will try to reconnect to WiFi
         s_connectionStatus = ConnectionStatus::DISCONNECTED;
@@ -75,7 +84,13 @@ void updateConnection() {
 
 void loop() {
     updateConnectionExecutor.update();
+    updateHartbeatExecutor.update();
     s_pubSubClient.loop();
+}
+
+void hartbeat() {
+    Comm_Protocol::hartbeat();
+    LOGLN("Hartbeat sent");
 }
 
 void writeMessage(const String& message) { s_pubSubClient.publish(s_baseTopic.c_str(), message.c_str()); }
@@ -97,7 +112,7 @@ void handshake() {
     size_t n = serializeJson(doc, buffer);
     buffer[511] = '\0';
     String s = "AAA " + String(buffer);
-    // s_pubSubClient.publish(s_baseTopic.c_str(), buffer, n);
+    // s_pubSubClient.publish(s_handshakeTopic.c_str(), buffer, n);
     // s_pubSubClient.publish(s_baseTopic.c_str(), s.c_str());
     s_pubSubClient.publish(s_baseTopic.c_str(), "{\"test\": \"test\"}");
     //LOGLN("Handshake topic: ");

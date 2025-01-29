@@ -1,11 +1,13 @@
 #pragma once
 #include <Arduino.h>
 #include "connectionStatus.h"
+#include <PubSubClient.h>
 
 namespace Core2Client {
 namespace MQTT {
 ConnectionStatus getConnectionStatus();
 const String& getMACAddress();
+extern PubSubClient s_pubSubClient;
 
 void setupWifi();
 
@@ -16,6 +18,8 @@ void callback(char* topic, byte* payload, unsigned int length);
 void reConnect();
 
 void loop();
+
+void hartbeat();
 
 void writeMessage(const String& message);
 
