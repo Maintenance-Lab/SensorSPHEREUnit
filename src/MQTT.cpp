@@ -8,7 +8,6 @@
 #include <PubSubClient.h>
 #include <WiFi.h>
 #include "sensorRegistry.h"
-#include "comm_protocol.h"
 
 namespace Core2Client {
 namespace MQTT {
@@ -30,9 +29,6 @@ const String& getMACAddress() { return s_MAC; }
 void updateConnection();
 PeriodicExecutor updateConnectionExecutor(1000, updateConnection);
 
-void hartbeat();
-PeriodicExecutor updateHartbeatExecutor(30000, hartbeat);
-
 
 void initialize() {
     WiFi.mode(WIFI_STA);
@@ -47,7 +43,6 @@ void initialize() {
     s_baseTopic += "data/" + s_MAC + "/msg";
     LOGLN("MQTT Topic: " + s_baseTopic);
 
-    Comm_Protocol::announce();
     LOGLN("Announced to gateway");
 }
 
@@ -84,13 +79,7 @@ void updateConnection() {
 
 void loop() {
     updateConnectionExecutor.update();
-    updateHartbeatExecutor.update();
     s_pubSubClient.loop();
-}
-
-void hartbeat() {
-    Comm_Protocol::hartbeat();
-    LOGLN("Hartbeat sent");
 }
 
 void writeMessage(const String& message) { s_pubSubClient.publish(s_baseTopic.c_str(), message.c_str()); }

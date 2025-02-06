@@ -4,6 +4,7 @@ namespace MQTT{
 class Comm_Protocol {
     private:
     public:
+    bool announced = false;
 
     /**
      * Sends initial dicover message to gateway.

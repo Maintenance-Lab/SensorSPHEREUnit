@@ -5,15 +5,25 @@
 #include <M5Core2.h>
 #include "utils/logging.h"
 #include "utils/timer.h"
+#include "comm_protocol.h"
 
 namespace Core2Client {
 static ConnectionStatus s_previousConnectionStatus = ConnectionStatus::DISCONNECTED;
 static int32_t s_selectedSensorIndex = 0;
 
+MQTT::Comm_Protocol Comm_Protocol;
+
+void hartbeat() {
+    Comm_Protocol.hartbeat();
+    LOGLN("Hartbeat sent");
+}
+PeriodicExecutor updateHartbeatExecutor(30000, hartbeat);
+
 void MainInterfaceLayer::onOpen() {
     SensorRegistry::gatherConnectedSensors();
     MQTT::initialize();
-}
+    Comm_Protocol.announced = false;
+    }
 
 void displaySensors() {
     int32_t yPosition = 110;
@@ -88,11 +98,19 @@ void MainInterfaceLayer::onLoop() {
     SensorRegistry::gatherDataLoop();
     //timer2.print("Gather data loop");
 
+    updateHartbeatExecutor.update();
+
+
     ConnectionStatus currentConnectionStatus = MQTT::getConnectionStatus();
     if (s_previousConnectionStatus != currentConnectionStatus) {
         s_previousConnectionStatus = currentConnectionStatus;
         redraw();
+    } else if (!Comm_Protocol.announced && currentConnectionStatus == ConnectionStatus::MQTTCONNECTED) {
+        Comm_Protocol.announce();
+        Comm_Protocol.announced = true;
     }
+
+
     int32_t unitCount = (int32_t)SensorRegistry::getConnectedUnits().size();
     if (M5.BtnA.isPressed()) {
 
