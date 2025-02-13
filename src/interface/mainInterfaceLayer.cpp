@@ -5,24 +5,25 @@
 #include <M5Core2.h>
 #include "utils/logging.h"
 #include "utils/timer.h"
-#include "comm_protocol.h"
+#include "communication.h"
 
 namespace Core2Client {
 static ConnectionStatus s_previousConnectionStatus = ConnectionStatus::DISCONNECTED;
 static int32_t s_selectedSensorIndex = 0;
 
-MQTT::Comm_Protocol Comm_Protocol;
+// MQTT::Communication Communication;
 
-void hartbeat() {
-    Comm_Protocol.hartbeat();
-    LOGLN("Hartbeat sent");
+void heartbeat() {
+    MQTT::Communication::heartbeat();
+    LOGLN("Heartbeat sent");
 }
-PeriodicExecutor updateHartbeatExecutor(30000, hartbeat);
+PeriodicExecutor updateHeartbeatExecutor(30000, heartbeat);
 
 void MainInterfaceLayer::onOpen() {
     SensorRegistry::gatherConnectedSensors();
     MQTT::initialize();
-    Comm_Protocol.announced = false;
+
+    // init comm
     }
 
 void displaySensors() {
@@ -98,16 +99,15 @@ void MainInterfaceLayer::onLoop() {
     SensorRegistry::gatherDataLoop();
     //timer2.print("Gather data loop");
 
-    updateHartbeatExecutor.update();
+    updateHeartbeatExecutor.update();
 
 
     ConnectionStatus currentConnectionStatus = MQTT::getConnectionStatus();
     if (s_previousConnectionStatus != currentConnectionStatus) {
         s_previousConnectionStatus = currentConnectionStatus;
         redraw();
-    } else if (!Comm_Protocol.announced && currentConnectionStatus == ConnectionStatus::MQTTCONNECTED) {
-        Comm_Protocol.announce();
-        Comm_Protocol.announced = true;
+    } else if (currentConnectionStatus == ConnectionStatus::MQTTCONNECTED) {
+        MQTT::Communication::announce();
     }
 
 

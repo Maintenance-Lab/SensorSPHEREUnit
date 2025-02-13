@@ -1,10 +1,14 @@
 #pragma once
 namespace Core2Client {
 namespace MQTT{
-class Comm_Protocol {
+class Communication {
     private:
     public:
-    bool announced = false;
+
+    /**
+     * Initializes the announce and hearbeat topic
+     */
+    static void initialize();
 
     /**
      * Sends initial dicover message to gateway.
@@ -19,9 +23,9 @@ class Comm_Protocol {
      * This function periodically sends a keep-alive message to the gateway,
      * ensuring it that it can be still be used for measuring.
      */
-    static void hartbeat();
+    static void heartbeat();
 
 
-}; // class comm_protocol
+}; // class Communication
 } // namespace MQTT
 } // namespace Core2Client

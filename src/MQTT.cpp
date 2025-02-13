@@ -84,6 +84,8 @@ void loop() {
 
 void writeMessage(const String& message) { s_pubSubClient.publish(s_baseTopic.c_str(), message.c_str()); }
 
+void writeMessageOnTopic(const String& topic, const String& message) { s_pubSubClient.publish(s_baseTopic.c_str(), message.c_str()); }
+
 void handshake() {
     StaticJsonDocument<512> doc;
     doc["mac"] = getMACAddress();
@@ -93,8 +95,8 @@ void handshake() {
     // Add sensor details
      for (auto& unit : SensorRegistry::getConnectedUnits()) {
         JsonObject sensor = sensors.createNestedObject();
-        sensor["manufacturer"] = unit->getModel().c_str();
-        sensor["model"] = unit->getManufacturer().c_str();
+        sensor["manufacturer"] = unit->getManufacturer().c_str();
+        sensor["model"] = unit->getModel().c_str();
     }
 
     static char buffer[512];

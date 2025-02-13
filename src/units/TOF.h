@@ -21,7 +21,7 @@ class TOF : public Unit {
             doc["d"]["t"] = millis();
             doc["d"]["mm"] = lox.readRangeContinuousMillimeters();
 
-            DataStorage::StoreData(doc);
+            // DataStorage::StoreData(doc);
         }
     }
 
