@@ -4,6 +4,7 @@
 #include <ArduinoJson.h>
 #include "sensorRegistry.h"
 #include "interface/interface.h"
+#include "battery.h"
 
 namespace Core2Client {
 namespace MQTT {
@@ -54,7 +55,8 @@ void Communication::announce() {
 
 void Communication::heartbeat() {
     StaticJsonDocument<512> doc;
-    doc["status"] = "alive";	
+    doc["status"] = "alive";
+    doc["batteryLevel"] = getBatteryPercentage();	
     static char buffer[512];
     size_t n = serializeJson(doc, buffer);
     buffer[511] = '\0';
