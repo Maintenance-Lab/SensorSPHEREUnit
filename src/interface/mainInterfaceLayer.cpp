@@ -23,7 +23,7 @@ void MainInterfaceLayer::onOpen() {
     SensorRegistry::gatherConnectedSensors();
     MQTT::initialize();
 
-    // init comm
+    MQTT::Communication::initialize();
     }
 
 void displaySensors() {

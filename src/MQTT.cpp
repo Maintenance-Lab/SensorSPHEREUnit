@@ -42,8 +42,6 @@ void initialize() {
     s_pubSubClient.setServer(mqtt_server, mqtt_port);
     s_baseTopic += "data/" + s_MAC + "/msg";
     LOGLN("MQTT Topic: " + s_baseTopic);
-
-    LOGLN("Announced to gateway");
 }
 
 void callback(char* topic, byte* payload, unsigned int length) {
@@ -84,7 +82,9 @@ void loop() {
 
 void writeMessage(const String& message) { s_pubSubClient.publish(s_baseTopic.c_str(), message.c_str()); }
 
-void writeMessageOnTopic(const String& topic, const String& message) { s_pubSubClient.publish(s_baseTopic.c_str(), message.c_str()); }
+void writeMessageOnTopic(const String& topic, const String& message) { 
+    s_pubSubClient.publish(topic.c_str(), message.c_str()); 
+    }
 
 void handshake() {
     StaticJsonDocument<512> doc;

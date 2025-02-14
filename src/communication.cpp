@@ -35,21 +35,15 @@ void Communication::announce() {
      for (auto& unit : SensorRegistry::getConnectedUnits()) {
         JsonObject sensor = sensors.createNestedObject();
         sensor["manufacturerName"] = unit->getManufacturer();
-        LOGLN(unit->getManufacturer().c_str());
         sensor["model"] = unit->getModel();
-        LOGLN(unit->getModel().c_str());
     }
 
     static char buffer[512];
     size_t n = serializeJson(doc, buffer);
     buffer[511] = '\0';
     String s = String(buffer);
-    LOGLN("INFO: " + s);
 
-    // s_pubSubClient.publish(s_announceTopic.c_str(), s.c_str());
-    writeMessageOnTopic(s_announceTopic, s.c_str());
-    // s_pubSubClient.publish(s_announceTopic.c_str(), "Hello, world!");
-    LOGLN("Announced to gateway:" + s_announceTopic);
+    writeMessageOnTopic(s_announceTopic.c_str(), s.c_str());
     announced = true;
 }
 
@@ -61,7 +55,8 @@ void Communication::heartbeat() {
     size_t n = serializeJson(doc, buffer);
     buffer[511] = '\0';
     String s = String(buffer);
-    writeMessageOnTopic(s_heartbeatTopic, s.c_str());
+
+    writeMessageOnTopic(s_heartbeatTopic.c_str(), s.c_str());
 }
 } // namespace MQTT
 } // namespace Core2Client
