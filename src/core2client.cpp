@@ -17,7 +17,7 @@ void Client::setup() {
     M5.begin(true, true, true, true, kMBusModeOutput, false);
     INITLOG();
 
-    DataStorage::Initialize();
+    DataStorage::Initialize(10, 1000, DataStorageType::MQTT_STORAGE);
 
     s_interface.setup();
     s_interface.setLayer(InterfaceType::CONFIG);

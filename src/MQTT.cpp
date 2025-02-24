@@ -1,17 +1,18 @@
 #include "MQTT.h"
 #include "core2client.h"
 #include "interface/mainInterfaceLayer.h"
+#include "sensorRegistry.h"
 #include "utils/logging.h"
 #include "utils/periodicExecutor.h"
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <PubSubClient.h>
 #include <WiFi.h>
-#include "sensorRegistry.h"
+
 
 namespace Core2Client {
 namespace MQTT {
-static const char* mqtt_server = "10.42.0.1";
+static const char* mqtt_server = "192.168.0.161";
 static const int mqtt_port = 1883;
 static const char* mqtt_username = "admin";
 static const char* mqtt_password = "coolrobot";
@@ -28,7 +29,6 @@ const String& getMACAddress() { return s_MAC; }
 
 void updateConnection();
 PeriodicExecutor updateConnectionExecutor(1000, updateConnection);
-
 
 void initialize() {
     WiFi.mode(WIFI_STA);
@@ -80,11 +80,15 @@ void loop() {
     s_pubSubClient.loop();
 }
 
-void writeMessage(const String& message) { s_pubSubClient.publish(s_baseTopic.c_str(), message.c_str()); }
+void writeMessage(const String& message) { 
+    LOG(message.c_str());
+    LOG(" + ");
+    LOGLN(s_baseTopic.c_str());
+    s_pubSubClient.publish(s_baseTopic.c_str(), message.c_str()); }
 
-void writeMessageOnTopic(const String& topic, const String& message) { 
-    s_pubSubClient.publish(topic.c_str(), message.c_str()); 
-    }
+void writeMessageOnTopic(const String& topic, const String& message) {
+    s_pubSubClient.publish(topic.c_str(), message.c_str());
+}
 
 void handshake() {
     StaticJsonDocument<512> doc;
@@ -93,7 +97,7 @@ void handshake() {
     JsonArray sensors = doc.createNestedArray("sensors");
 
     // Add sensor details
-     for (auto& unit : SensorRegistry::getConnectedUnits()) {
+    for (auto& unit : SensorRegistry::getConnectedUnits()) {
         JsonObject sensor = sensors.createNestedObject();
         sensor["manufacturer"] = unit->getManufacturer().c_str();
         sensor["model"] = unit->getModel().c_str();
@@ -106,10 +110,10 @@ void handshake() {
     // s_pubSubClient.publish(s_handshakeTopic.c_str(), buffer, n);
     // s_pubSubClient.publish(s_baseTopic.c_str(), s.c_str());
     s_pubSubClient.publish(s_baseTopic.c_str(), "{\"test\": \"test\"}");
-    //LOGLN("Handshake topic: ");
-    //LOGLN(s_baseTopic.c_str());
-    //LOGLN("Handshake sent: ");
-    //LOGLN(buffer);
+    // LOGLN("Handshake topic: ");
+    // LOGLN(s_baseTopic.c_str());
+    // LOGLN("Handshake sent: ");
+    // LOGLN(buffer);
 }
 } // namespace MQTT
 } // namespace Core2Client

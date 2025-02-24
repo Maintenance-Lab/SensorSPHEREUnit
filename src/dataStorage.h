@@ -1,22 +1,35 @@
 #pragma once
 #include "MQTT.h"
 #include "fileStorage.h"
-#include <string>
 #include <ArduinoJson.h>
+#include <string>
 
 namespace Core2Client {
 enum DataStorageType { LOCAL_STORAGE, MQTT_STORAGE };
+constexpr uint32_t STORAGE_BATCH_DOCUMENT_SIZE = 8196;
 
 class DataStorage {
-  private:
-    static DataStorageType storageType;
-    static String filePath;
-
   public:
-    static const String& getFileName();
-    static void Initialize();
-    static void StoreData(const JsonDocument& data);
-    static void StoreData(const String& data);
+    static void Initialize(uint32_t maxBatchSize, uint32_t publishInterval, DataStorageType storageType);
+    static void update();
+    static JsonObject getNewMeasurementObject();
+    static const String& getFileName() { return s_localStorageFilePath; }
+
+  private:
+    static DataStorageType s_storageType;
+    static String s_localStorageFilePath;
+
+    static size_t s_maxBatchSize;
+    static size_t s_currentBatchSize;
+    static uint64_t s_lastPublishTime;
+    static uint32_t s_publishInterval;
+    static StaticJsonDocument<STORAGE_BATCH_DOCUMENT_SIZE> s_batchDoc;
+    static JsonArray s_batchArray;
+
+    static void publishBatch();
+    static void resetBatch();
+
+    static void storeData(const String& data);
     static void writeMessageSD(const String& data);
 };
 } // namespace Core2Client

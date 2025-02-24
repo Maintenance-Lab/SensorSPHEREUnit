@@ -2,43 +2,74 @@
 #include "utils/logging.h"
 
 namespace Core2Client {
-DataStorageType DataStorage::storageType = DataStorageType::MQTT_STORAGE;
-String DataStorage::filePath = "";
+DataStorageType DataStorage::s_storageType = DataStorageType::MQTT_STORAGE;
+String DataStorage::s_localStorageFilePath = "";
 
-void DataStorage::Initialize() {
+size_t DataStorage::s_maxBatchSize = 0;
+size_t DataStorage::s_currentBatchSize = 0;
+uint64_t DataStorage::s_lastPublishTime = 0;
+uint32_t DataStorage::s_publishInterval = 0;
+
+StaticJsonDocument<STORAGE_BATCH_DOCUMENT_SIZE> DataStorage::s_batchDoc;
+JsonArray DataStorage::s_batchArray;
+
+void DataStorage::Initialize(uint32_t maxBatchSize, uint32_t publishInterval, DataStorageType storageType) {
+    s_maxBatchSize = maxBatchSize;
+    s_publishInterval = publishInterval;
+    s_storageType = storageType;
+
     switch (storageType) {
     case DataStorageType::LOCAL_STORAGE:
-        filePath = FileStorage::newFilename();
+        s_localStorageFilePath = FileStorage::newFilename();
         break;
     case DataStorageType::MQTT_STORAGE:
-        filePath = "MQTT";
+        s_localStorageFilePath = "MQTT";
         break;
     }
 }
 
-const String& DataStorage::getFileName() { return filePath; }
-
-void DataStorage::StoreData(const JsonDocument& data) {
-    static const size_t BUFFER_SIZE = 1024;
-    static char buffer[BUFFER_SIZE];
-    size_t bytesWritten = serializeJson(data, buffer, BUFFER_SIZE);
-    if (bytesWritten == 0 || bytesWritten >= BUFFER_SIZE - 1) {
-        LOGLN("Error: JSON serialization failed or buffer too small.");
-        return;
+// Get a new measurement json object to write a measurement to
+JsonObject DataStorage::getNewMeasurementObject() {
+    if (s_currentBatchSize >= s_maxBatchSize) {
+        publishBatch();
     }
-    if (bytesWritten < BUFFER_SIZE - 1) {
-        buffer[bytesWritten] = '\n';
-        buffer[bytesWritten + 1] = '\0';
-        bytesWritten += 1;
-    } else {
-        Serial.println("Warning: No space to append newline character.");
-    }
-
-    StoreData(buffer);
+    ++s_currentBatchSize;
+    return s_batchArray.createNestedObject();
 }
 
-void DataStorage::StoreData(const String& data) {
-    switch (storageType) {
+// Must be called periodically to check time-based publishing
+void DataStorage::update() {
+    unsigned long now = millis();
+    if ((now - s_lastPublishTime) >= s_publishInterval) {
+        if (s_currentBatchSize > 0) {
+            publishBatch();
+        }
+        s_lastPublishTime = now;
+    }
+}
+
+void DataStorage::publishBatch() {
+    if (s_currentBatchSize == 0) {
+        return;
+    }
+
+    String output;
+    serializeJson(s_batchDoc, output);
+
+    storeData(output);
+
+    resetBatch();
+}
+
+void DataStorage::resetBatch() {
+    s_batchDoc.clear();
+    JsonObject root = s_batchDoc.to<JsonObject>();
+    s_batchArray = root.createNestedArray("batch");
+    s_currentBatchSize = 0;
+}
+
+void DataStorage::storeData(const String& data) {
+    switch (s_storageType) {
     case DataStorageType::LOCAL_STORAGE:
         writeMessageSD(data);
         break;
@@ -48,5 +79,7 @@ void DataStorage::StoreData(const String& data) {
     }
 }
 
-void DataStorage::writeMessageSD(const String& data) { FileStorage::appendFile(filePath, String(data.c_str())); }
+void DataStorage::writeMessageSD(const String& data) {
+    FileStorage::appendFile(s_localStorageFilePath, String(data.c_str()));
+}
 } // namespace Core2Client

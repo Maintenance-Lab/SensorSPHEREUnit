@@ -16,12 +16,11 @@ class TOF : public Unit {
 
     virtual void gatherData() override {
         if ((millis() - lastMeasurementStart) > timeout) { // Just in case we're looping faster than the sensor
-            JsonDocument doc;
-            doc["sensor"] = getModel();
-            doc["d"]["t"] = millis();
-            doc["d"]["mm"] = lox.readRangeContinuousMillimeters();
-
-            // DataStorage::StoreData(doc);
+            JsonObject measurement = DataStorage::getNewMeasurementObject();
+            measurement["sensor"] = getModel();
+            JsonObject d = measurement.createNestedObject("d");
+            d["t"] = millis();
+            d["mm"] = lox.readRangeContinuousMillimeters();
         }
     }
 
