@@ -9,7 +9,6 @@
 #include <PubSubClient.h>
 #include <WiFi.h>
 
-
 namespace Core2Client {
 namespace MQTT {
 static const char* mqtt_server = "192.168.0.161";
@@ -57,6 +56,7 @@ void callback(char* topic, byte* payload, unsigned int length) {
 void updateConnection() {
     // handshake();
     auto wifiStatus = WiFi.status();
+
     // LOGLN(wifiStatus);
     if (wifiStatus != WL_CONNECTED) {
         // WiFi.reconnect(); Optional, but it will try to reconnect to WiFi
@@ -64,6 +64,7 @@ void updateConnection() {
     } else if (s_connectionStatus == ConnectionStatus::DISCONNECTED) {
         s_connectionStatus = ConnectionStatus::WIFICONNECTED;
     }
+
 
     if (s_connectionStatus != ConnectionStatus::DISCONNECTED && !s_pubSubClient.connected()) {
         if (s_pubSubClient.connect(s_MAC.c_str(), mqtt_username, mqtt_password)) {
@@ -73,6 +74,10 @@ void updateConnection() {
             // client.subscribe("intopic");
         }
     }
+
+    if(s_connectionStatus == ConnectionStatus::MQTTCONNECTED && !s_pubSubClient.connected()) {
+        s_connectionStatus = ConnectionStatus::WIFICONNECTED;
+    }
 }
 
 void loop() {
@@ -80,11 +85,9 @@ void loop() {
     s_pubSubClient.loop();
 }
 
-void writeMessage(const String& message) { 
-    LOG(message.c_str());
-    LOG(" + ");
-    LOGLN(s_baseTopic.c_str());
-    s_pubSubClient.publish(s_baseTopic.c_str(), message.c_str()); }
+void writeMessage(const String& message) {
+    s_pubSubClient.publish(s_baseTopic.c_str(), message.c_str());
+}
 
 void writeMessageOnTopic(const String& topic, const String& message) {
     s_pubSubClient.publish(topic.c_str(), message.c_str());
