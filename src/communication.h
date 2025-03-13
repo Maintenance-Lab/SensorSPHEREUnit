@@ -6,7 +6,7 @@ class Communication {
     public:
 
     /**
-     * Initializes the announce and hearbeat topic
+     * Initializes the handshake and hearbeat topic
      */
     static void initialize();
 
@@ -16,7 +16,7 @@ class Communication {
      * on startup or untill the message is received. This happens after
      * WiFi-connection is confirmed.
      */
-    static void announce();
+    static void handshake();
 
     /**
      * Sends keep-alive message to gateway.

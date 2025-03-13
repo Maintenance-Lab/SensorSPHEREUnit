@@ -107,7 +107,7 @@ void MainInterfaceLayer::onLoop() {
         s_previousConnectionStatus = currentConnectionStatus;
         redraw();
     } else if (currentConnectionStatus == ConnectionStatus::MQTTCONNECTED) {
-        MQTT::Communication::announce();
+        MQTT::Communication::handshake();
     }
 
 
