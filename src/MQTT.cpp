@@ -11,7 +11,7 @@
 
 namespace Core2Client {
 namespace MQTT {
-static const char* mqtt_server = "192.168.0.161";
+static String mqtt_server_ip;
 static const int mqtt_port = 1883;
 static const char* mqtt_username = "admin";
 static const char* mqtt_password = "coolrobot";
@@ -29,6 +29,13 @@ const String& getMACAddress() { return s_MAC; }
 void updateConnection();
 PeriodicExecutor updateConnectionExecutor(1000, updateConnection);
 
+void onWifiConnected(WiFiEvent_t event, WiFiEventInfo_t info) {
+    mqtt_server_ip = WiFi.gatewayIP().toString();
+
+    s_pubSubClient.setServer(mqtt_server_ip.c_str(), mqtt_port);
+    s_baseTopic += "data/" + s_MAC + "/msg";
+}
+
 void initialize() {
     WiFi.mode(WIFI_STA);
     vTaskDelay(1000 / portTICK_RATE_MS);
@@ -37,10 +44,7 @@ void initialize() {
     s_MAC = WiFi.macAddress();
 
     WiFi.begin(config.m_networkSSID.c_str(), config.m_networkPassword.c_str());
-
-    s_pubSubClient.setServer(mqtt_server, mqtt_port);
-    s_baseTopic += "data/" + s_MAC + "/msg";
-    LOGLN("MQTT Topic: " + s_baseTopic);
+    WiFi.onEvent(onWifiConnected, WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_GOT_IP);
 }
 
 void callback(char* topic, byte* payload, unsigned int length) {
