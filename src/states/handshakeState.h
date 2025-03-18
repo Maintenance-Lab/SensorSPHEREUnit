@@ -2,15 +2,15 @@
 #include "state.h"
 
 namespace Core2Client {
-class StartupState : public State {
+class HandshakeState : public State {
   public:
-    StartupState() {}
-    virtual ~StartupState() {}
+  HandshakeState() {}
+    virtual ~HandshakeState() {}
 
     void onEnter(Context& ctx) override;
     void onUpdate(Context& ctx) override;
     void onExit(Context& ctx) override;
 
-    DEFINE_STATE_NAME(StartupState);
+    DEFINE_STATE_NAME(HandshakeState);
 };
 } // namespace Core2Client

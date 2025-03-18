@@ -20,6 +20,7 @@ Context::~Context() {
 }
 
 void Context::setup() {
+    m_states[StateType::CONFIG_WIFI] = new ConfigWifiState();
     m_states[StateType::STARTUP] = new StartupState();
     m_states[StateType::AWAIT_HELLO_ACK] = new AwaitHelloAckState();
     m_states[StateType::IDLE] = new IdleState();
@@ -30,7 +31,7 @@ void Context::setup() {
     m_states[StateType::DATA_MEASURING] = new DataMeasuringState();
     m_states[StateType::DATA_STOP] = new DataStopState();
 
-    m_currentState = m_states[StateType::STARTUP];
+    m_currentState = m_states[StateType::CONFIG_WIFI];
 }
 
 void Context::loop() {

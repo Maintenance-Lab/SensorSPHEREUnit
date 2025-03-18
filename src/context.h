@@ -6,6 +6,7 @@ namespace Core2Client {
 class State;
 
 enum class StateType {
+    CONFIG_WIFI,
     STARTUP,
     AWAIT_HELLO_ACK,
     IDLE,

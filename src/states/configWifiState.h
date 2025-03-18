@@ -2,15 +2,15 @@
 #include "state.h"
 
 namespace Core2Client {
-class AwaitHelloAckState : public State {
+class ConfigWifiState : public State {
   public:
-    AwaitHelloAckState() {}
-    virtual ~AwaitHelloAckState() {}
+  ConfigWifiState() {}
+    virtual ~ConfigWifiState() {}
 
     void onEnter(Context& ctx) override;
     void onUpdate(Context& ctx) override;
     void onExit(Context& ctx) override;
 
-    DEFINE_STATE_NAME(AwaitHelloAckState);
+    DEFINE_STATE_NAME(ConfigWifiState);
 };
 } // namespace Core2Client
