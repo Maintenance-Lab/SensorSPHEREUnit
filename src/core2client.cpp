@@ -2,16 +2,16 @@
 #include "MQTT.h"
 #include "config.h"
 #include "dataStorage.h"
-#include "interface/interface.h"
 #include "sensorManager.h"
 #include "sensorRegistry.h"
 #include "utils/executionTimer.h"
 #include "utils/logging.h"
 #include <M5Core2.h>
+#include "context.h"
 
 namespace Core2Client {
 SensorSPHEREConfig s_config;
-Interface s_interface;
+Context s_ctx;
 
 void Client::setup() {
     M5.begin(true, true, true, true, kMBusModeOutput, false);
@@ -19,8 +19,9 @@ void Client::setup() {
 
     DataStorage::Initialize(10, 1000, DataStorageType::MQTT_STORAGE);
 
-    s_interface.setup();
-    s_interface.setLayer(InterfaceType::CONFIG);
+    s_ctx.setup();
+    //s_interface.setup();
+    //s_interface.setLayer(InterfaceType::CONFIG);
 
     // SensorManager sensorManager;
     // sensorManager.discoverActiveAddresses();
@@ -44,7 +45,7 @@ void Client::updateScreenState() {
 void Client::loop() {
     M5.update();
 
-    s_interface.loop();
+    s_ctx.loop();
 
     updateScreenState();
 }

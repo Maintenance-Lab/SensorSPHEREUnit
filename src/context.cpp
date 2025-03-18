@@ -1,0 +1,55 @@
+#include "Context.h"
+#include "states/startupState.h"
+#include "states/awaitHelloAckState.h"
+#include "states/idleState.h"
+#include "states/configTestStartState.h"
+#include "states/configTestWaitState.h"
+#include "states/configTestDoneState.h"
+#include "states/dataStartState.h"
+#include "states/dataMeasuringState.h"
+#include "states/dataStopState.h"
+#include "utils/logging.h"	
+
+namespace Core2Client {
+Context::Context() : m_currentState(nullptr), m_configValidated(false), m_measurementActive(false) {}
+
+Context::~Context() {
+    for (auto& state : m_states) {
+        delete state.second;
+    }
+}
+
+void Context::setup() {
+    m_states[StateType::STARTUP] = new StartupState();
+    m_states[StateType::AWAIT_HELLO_ACK] = new AwaitHelloAckState();
+    m_states[StateType::IDLE] = new IdleState();
+    m_states[StateType::CONFIG_TEST_START] = new ConfigTestStartState();
+    m_states[StateType::CONFIG_TEST_WAIT] = new ConfigTestWaitState();
+    m_states[StateType::CONFIG_TEST_DONE] = new ConfigTestDoneState();
+    m_states[StateType::DATA_START] = new DataStartState();
+    m_states[StateType::DATA_MEASURING] = new DataMeasuringState();
+    m_states[StateType::DATA_STOP] = new DataStopState();
+
+    m_currentState = m_states[StateType::STARTUP];
+}
+
+void Context::loop() {
+    if (m_currentState) {
+        m_currentState->onUpdate(*this);
+    }
+}
+
+void Context::changeState(StateType stateType) {
+    if (m_currentState) {
+        LOG("Context: Exiting state ");
+        LOGLN(m_currentState->getName());
+        m_currentState->onExit(*this);
+    }
+    m_currentState = m_states[stateType];
+    if (m_currentState) {
+        LOG("Context: Entering state ");
+        LOGLN(m_currentState->getName());
+        m_currentState->onEnter(*this);
+    }
+}
+} // namespace Core2Client
