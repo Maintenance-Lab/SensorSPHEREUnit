@@ -7,10 +7,11 @@ class ConfigTestStartState : public State {
     ConfigTestStartState() {}
     virtual ~ConfigTestStartState() {}
 
-    void onEnter(Context& ctx) override;
-    void onUpdate(Context& ctx) override;
-    void onExit(Context& ctx) override;
-
+    void enter(Context& ctx) override;
+    void loop(Context& ctx) override;
+    void exit(Context& ctx) override;
+    void draw(Interface& interface) override;
+    
     DEFINE_STATE_NAME(ConfigTestStartState);
 };
 } // namespace Core2Client

@@ -2,11 +2,12 @@
 #include "context.h"
 
 namespace Core2Client {
-void AwaitHandshakeAckState::onEnter(Context& ctx) {}
+void AwaitHandshakeAckState::enter(Context& ctx) {}
 
-void AwaitHandshakeAckState::onUpdate(Context& ctx) {
+void AwaitHandshakeAckState::loop(Context& ctx) {
     // ctx.changeState(StateType::AWAIT_HELLO_ACK);
 }
 
-void AwaitHandshakeAckState::onExit(Context& ctx) {}
+void AwaitHandshakeAckState::exit(Context& ctx) {}
+void AwaitHandshakeAckState::draw(Interface& ctx) {}
 } // namespace Core2Client

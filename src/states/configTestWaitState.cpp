@@ -2,11 +2,12 @@
 #include "context.h"
 
 namespace Core2Client {
-void ConfigTestWaitState::onEnter(Context& ctx) {}
+void ConfigTestWaitState::enter(Context& ctx) {}
 
-void ConfigTestWaitState::onUpdate(Context& ctx) {
+void ConfigTestWaitState::loop(Context& ctx) {
     // ctx.changeState(StateType::AWAIT_HELLO_ACK);
 }
 
-void ConfigTestWaitState::onExit(Context& ctx) {}
+void ConfigTestWaitState::exit(Context& ctx) {}
+void ConfigTestWaitState::draw(Interface& ctx) {}
 } // namespace Core2Client

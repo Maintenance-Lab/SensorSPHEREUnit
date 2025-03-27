@@ -1,8 +1,10 @@
 #pragma once
 #include <Arduino.h>
 #include <unordered_map>
+#include "interface/interface.h"
 
 namespace Core2Client {
+  
 class State;
 
 enum class StateType {
@@ -23,6 +25,7 @@ class Context {
     Context();
     ~Context();
 
+    void redraw();
     void setup();
     void loop();
 
@@ -31,8 +34,12 @@ class Context {
     bool m_configValidated;
     bool m_measurementActive;
 
+    const Interface& getInterface() const { return m_interface; }
+
   private:
+    Interface m_interface;
     State* m_currentState;
     std::unordered_map<StateType, State*> m_states;
+
 };
 } // namespace Core2Client

@@ -2,11 +2,12 @@
 #include "context.h"
 
 namespace Core2Client {
-void DataStartState::onEnter(Context& ctx) {}
+void DataStartState::enter(Context& ctx) {}
 
-void DataStartState::onUpdate(Context& ctx) {
+void DataStartState::loop(Context& ctx) {
     // ctx.changeState(StateType::AWAIT_HELLO_ACK);
 }
 
-void DataStartState::onExit(Context& ctx) {}
+void DataStartState::exit(Context& ctx) {}
+void DataStartState::draw(Interface& ctx) {}
 } // namespace Core2Client

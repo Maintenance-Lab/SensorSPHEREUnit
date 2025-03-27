@@ -2,11 +2,12 @@
 #include "context.h"
 
 namespace Core2Client {
-void ConfigWifiState::onEnter(Context& ctx) {}
+void ConfigWifiState::enter(Context& ctx) {}
 
-void ConfigWifiState::onUpdate(Context& ctx) {
+void ConfigWifiState::loop(Context& ctx) {
     // ctx.changeState(StateType::AWAIT_HELLO_ACK);
 }
 
-void ConfigWifiState::onExit(Context& ctx) {}
+void ConfigWifiState::exit(Context& ctx) {}
+void ConfigWifiState::draw(Interface& ctx) {}
 } // namespace Core2Client
