@@ -25,7 +25,6 @@ class Context {
     Context();
     ~Context();
 
-    void redraw();
     void setup();
     void loop();
 
@@ -34,7 +33,7 @@ class Context {
     bool m_configValidated;
     bool m_measurementActive;
 
-    const Interface& getInterface() const { return m_interface; }
+    Interface& getInterface() { return m_interface; }
 
   private:
     Interface m_interface;

@@ -1,6 +1,5 @@
 #include "MQTT.h"
 #include "core2client.h"
-#include "interface/mainInterfaceLayer.h"
 #include "sensorRegistry.h"
 #include "utils/logging.h"
 #include "utils/periodicExecutor.h"

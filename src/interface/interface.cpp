@@ -1,6 +1,4 @@
 #include "interface.h"
-#include "configInterfaceLayer.h"
-#include "mainInterfaceLayer.h"
 #include <M5Core2.h>
 #include "battery.h"
 #include "state.h"
