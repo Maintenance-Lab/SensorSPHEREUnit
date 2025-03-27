@@ -1,10 +1,10 @@
 #pragma once
+#include "interface/interface.h"
 #include <Arduino.h>
 #include <unordered_map>
-#include "interface/interface.h"
 
 namespace Core2Client {
-  
+class MQTTTopic;
 class State;
 
 enum class StateType {
@@ -36,9 +36,10 @@ class Context {
     Interface& getInterface() { return m_interface; }
 
   private:
+    void onMessageReceived(const MQTTTopic& topic, const String& message);
+
     Interface m_interface;
     State* m_currentState;
     std::unordered_map<StateType, State*> m_states;
-
 };
 } // namespace Core2Client

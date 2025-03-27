@@ -7,16 +7,13 @@
 #include "battery.h"
 
 namespace Core2Client {
-namespace MQTT {
 static String s_handshakeTopic = "";
 static String s_heartbeatTopic = "";
-static String s_MAC;
 static bool announced = false;
 
 void Communication::initialize() {
-    s_MAC = getMACAddress();
-    s_handshakeTopic += "op/" + s_MAC + "/handshake/hello";
-    s_heartbeatTopic += "op/" + s_MAC + "/heartbeat";
+    s_handshakeTopic += "op/" + MQTT::getMACAddress() + "/handshake/hello";
+    s_heartbeatTopic += "op/" + MQTT::getMACAddress() + "/heartbeat";
 }
 
 void Communication::handshake() {
@@ -26,7 +23,7 @@ void Communication::handshake() {
     }
 
     StaticJsonDocument<512> doc;
-    doc["mac"] = s_MAC;
+    doc["mac"] = MQTT::getMACAddress();
     doc["status"] = "connected";
     doc["batteryLevel"] = getBatteryPercentage();
 
@@ -49,13 +46,13 @@ void Communication::handshake() {
     buffer[511] = '\0';
     String s = String(buffer);
 
-    writeMessageOnTopic(s_handshakeTopic.c_str(), s.c_str());
+    MQTT::writeMessageOnTopic(s_handshakeTopic.c_str(), s.c_str());
     announced = true;
 }
 
 void Communication::heartbeat() {
     StaticJsonDocument<512> doc;
-    doc["mac"] = s_MAC;
+    doc["mac"] = MQTT::getMACAddress();
     doc["status"] = "alive";
     doc["batteryLevel"] = getBatteryPercentage();	
     static char buffer[512];
@@ -63,7 +60,6 @@ void Communication::heartbeat() {
     buffer[511] = '\0';
     String s = String(buffer);
 
-    writeMessageOnTopic(s_heartbeatTopic.c_str(), s.c_str());
+    MQTT::writeMessageOnTopic(s_heartbeatTopic.c_str(), s.c_str());
 }
-} // namespace MQTT
 } // namespace Core2Client

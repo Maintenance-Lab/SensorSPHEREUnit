@@ -25,6 +25,8 @@ void Interface::loop(State* currentState) {
 
         displayBattery();
 
+        // TODO: Draw the name of the current state here
+        
         if (currentState) {
             currentState->draw(*this);
         }

@@ -10,7 +10,7 @@
 #include "states/handshakeState.h"
 #include "states/idleState.h"
 #include "utils/logging.h"
-
+#include "MQTT.h"
 
 namespace Core2Client {
 Context::Context() : m_currentState(nullptr), m_configValidated(false), m_measurementActive(false) {}
@@ -36,6 +36,12 @@ void Context::setup() {
     m_currentState = m_states[StateType::CONFIG_WIFI];
 
     m_interface.initialize();
+
+    //MQTT::registerCallback([this](const MQTTTopic& topic, const String& message) {
+    //    onMessageReceived(topic, message);
+    //});
+
+    MQTT::registerCallback(std::bind(&Context::onMessageReceived, this, std::placeholders::_1, std::placeholders::_2));
 }
 
 void Context::loop() {
@@ -58,5 +64,9 @@ void Context::changeState(StateType stateType) {
         LOGLN(m_currentState->getName());
         m_currentState->enter(*this);
     }
+}
+
+void Context::onMessageReceived(const MQTTTopic& topic, const String& message){
+
 }
 } // namespace Core2Client

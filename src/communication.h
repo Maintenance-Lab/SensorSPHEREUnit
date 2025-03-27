@@ -1,6 +1,5 @@
 #pragma once
 namespace Core2Client {
-namespace MQTT{
 class Communication {
     private:
     public:
@@ -27,5 +26,4 @@ class Communication {
 
 
 }; // class Communication
-} // namespace MQTT
 } // namespace Core2Client
