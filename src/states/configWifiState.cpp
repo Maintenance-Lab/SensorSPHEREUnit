@@ -9,7 +9,6 @@ namespace Core2Client {
 
 void ConfigWifiState::onConfigPortalStart(WiFiManager* myWiFiManager) {
     LOGLN("Config portal started");
-    updateConnectionStatus(NetworkConfigurationStatus::CONFIGURATION_PORTAL);
 
     m_apName = myWiFiManager->getConfigPortalSSID();
     m_apIP = WiFi.softAPIP().toString();
@@ -17,15 +16,12 @@ void ConfigWifiState::onConfigPortalStart(WiFiManager* myWiFiManager) {
 
 void ConfigWifiState::onSaveConfig() {
     LOGLN("WiFi credentials saved");
-    updateConnectionStatus(NetworkConfigurationStatus::CONNECTED);
-    m_continueToMainLayer = true;
+    m_continueToHandshake = true;
     m_countdownStartTime = millis();
 }
 
 void ConfigWifiState::enter(Context& ctx) {
     m_ctx = &ctx;
-
-    updateConnectionStatus(NetworkConfigurationStatus::CONNECTING);
     setupWiFiManager();
 }
 

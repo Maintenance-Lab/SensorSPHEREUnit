@@ -39,11 +39,10 @@ void onWifiConnected(WiFiEvent_t event, WiFiEventInfo_t info) {
 void MQTT::initialize() {
     WiFi.mode(WIFI_STA);
     vTaskDelay(1000 / portTICK_RATE_MS);
-    SensorSPHEREConfig& config = Client::getConfig();
 
     s_MAC = WiFi.macAddress();
 
-    WiFi.begin(config.m_networkSSID.c_str(), config.m_networkPassword.c_str());
+    //WiFi.begin(config.m_networkSSID.c_str(), config.m_networkPassword.c_str());
     WiFi.onEvent(onWifiConnected, WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_GOT_IP);
 }
 
