@@ -1,16 +1,13 @@
 #include "Context.h"
-#include "states/awaitHandshakeAckState.h"
-#include "states/configTestDoneState.h"
-#include "states/configTestStartState.h"
-#include "states/configTestWaitState.h"
+#include "MQTT.h"
+#include "dataStorage.h"
+#include "states/configTestState.h"
 #include "states/configWifiState.h"
-#include "states/dataMeasuringState.h"
-#include "states/dataStartState.h"
-#include "states/dataStopState.h"
 #include "states/handshakeState.h"
 #include "states/idleState.h"
+#include "states/measuringState.h"
 #include "utils/logging.h"
-#include "MQTT.h"
+
 
 namespace Core2Client {
 Context::Context() : m_currentState(nullptr), m_configValidated(false), m_measurementActive(false) {}
@@ -22,26 +19,18 @@ Context::~Context() {
 }
 
 void Context::setup() {
-    m_states[StateType::CONFIG_WIFI] = new ConfigWifiState();
-    m_states[StateType::STARTUP] = new HandshakeState();
-    m_states[StateType::AWAIT_HELLO_ACK] = new AwaitHandshakeAckState();
-    m_states[StateType::IDLE] = new IdleState();
-    m_states[StateType::CONFIG_TEST_START] = new ConfigTestStartState();
-    m_states[StateType::CONFIG_TEST_WAIT] = new ConfigTestWaitState();
-    m_states[StateType::CONFIG_TEST_DONE] = new ConfigTestDoneState();
-    m_states[StateType::DATA_START] = new DataStartState();
-    m_states[StateType::DATA_MEASURING] = new DataMeasuringState();
-    m_states[StateType::DATA_STOP] = new DataStopState();
-
-    m_currentState = m_states[StateType::CONFIG_WIFI];
-
     m_interface.initialize();
 
-    //MQTT::registerCallback([this](const MQTTTopic& topic, const String& message) {
-    //    onMessageReceived(topic, message);
-    //});
-
+    MQTT::initialize();
     MQTT::registerCallback(std::bind(&Context::onMessageReceived, this, std::placeholders::_1, std::placeholders::_2));
+
+    m_states[StateType::CONFIG_WIFI] = new ConfigWifiState();
+    m_states[StateType::HANDSHAKE] = new HandshakeState();
+    m_states[StateType::IDLE] = new IdleState();
+    m_states[StateType::CONFIG_TEST] = new ConfigTestState();
+    m_states[StateType::MEASURING] = new MeasuringState();
+
+    changeState(StateType::CONFIG_WIFI);
 }
 
 void Context::loop() {
@@ -50,6 +39,9 @@ void Context::loop() {
     }
 
     m_interface.loop(m_currentState);
+
+    DataStorage::update();
+    MQTT::loop();
 }
 
 void Context::changeState(StateType stateType) {
@@ -66,7 +58,7 @@ void Context::changeState(StateType stateType) {
     }
 }
 
-void Context::onMessageReceived(const MQTTTopic& topic, const String& message){
-
+void Context::onMessageReceived(const MQTTTopic& topic, const String& message) {
+    m_currentState->onMQTTMessage(*this, topic, message);
 }
 } // namespace Core2Client

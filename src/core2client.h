@@ -1,13 +1,10 @@
 #pragma once
-#include "config.h"
 #include "sensorManager.h"
 
 namespace Core2Client {
 
 class Client {
   public:
-    static SensorSPHEREConfig& getConfig();
-
   private:
     bool screenOn = false;
 

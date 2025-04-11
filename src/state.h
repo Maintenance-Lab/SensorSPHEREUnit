@@ -1,12 +1,13 @@
 #pragma once
 #include "interface/interface.h"
 
-//Macro for generating a function which returns the state name. Should be defined in all state classes.
+// Macro for generating a function which returns the state name. Should be defined in all state classes.
 #define DEFINE_STATE_NAME(CLASS_NAME)                                                                                  \
     const char* getName() const override { return #CLASS_NAME; }
 
 namespace Core2Client {
 class Context;
+class MQTTTopic;
 
 class State {
   public:
@@ -17,11 +18,14 @@ class State {
 
     virtual void loop(Context& ctx) = 0;
 
-    // Called when the state becomes inactive. 
+    // Called when the state becomes inactive.
     virtual void exit(Context& ctx) = 0;
 
     // Draw the state on the screen. Used by the interface to only drawn when a redraw is needed.
     virtual void draw(Interface& interface) = 0;
+
+    // Called when a MQTT message is received.
+    virtual void onMQTTMessage(Context& ctx, const MQTTTopic& topic, const String& message) {}
 
     virtual const char* getName() const = 0;
 };

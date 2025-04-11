@@ -1,5 +1,6 @@
 #include "dataStorage.h"
 #include "utils/logging.h"
+#include "MQTTTopic.h"
 
 namespace Core2Client {
 DataStorageType DataStorage::s_storageType = DataStorageType::MQTT_STORAGE;
@@ -9,6 +10,7 @@ size_t DataStorage::s_maxBatchSize = 0;
 size_t DataStorage::s_currentBatchSize = 0;
 uint64_t DataStorage::s_lastPublishTime = 0;
 uint32_t DataStorage::s_publishInterval = 0;
+MQTTTopic DataStorage::s_topic;
 
 StaticJsonDocument<STORAGE_BATCH_DOCUMENT_SIZE> DataStorage::s_batchDoc;
 JsonArray DataStorage::s_batchArray;
@@ -17,6 +19,7 @@ void DataStorage::Initialize(uint32_t maxBatchSize, uint32_t publishInterval, Da
     s_maxBatchSize = maxBatchSize;
     s_publishInterval = publishInterval;
     s_storageType = storageType;
+    s_topic = MQTTTopic::create("data", "sendBatch");
 
     switch (storageType) {
     case DataStorageType::LOCAL_STORAGE:
@@ -74,7 +77,7 @@ void DataStorage::storeData(const String& data) {
         writeMessageSD(data);
         break;
     case DataStorageType::MQTT_STORAGE:
-        MQTT::writeMessage(data);
+        MQTT::writeMessage(s_topic, data);
         break;
     }
 }

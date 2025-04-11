@@ -2,16 +2,16 @@
 #include "state.h"
 
 namespace Core2Client {
-class ConfigTestDoneState : public State {
+class ConfigTestState : public State {
   public:
-    ConfigTestDoneState() {}
-    virtual ~ConfigTestDoneState() {}
+    ConfigTestState() {}
+    virtual ~ConfigTestState() {}
 
     void enter(Context& ctx) override;
     void loop(Context& ctx) override;
     void exit(Context& ctx) override;
     void draw(Interface& interface) override;
 
-    DEFINE_STATE_NAME(ConfigTestDoneState);
+    DEFINE_STATE_NAME(ConfigTestState);
 };
 } // namespace Core2Client

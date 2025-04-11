@@ -5,15 +5,16 @@
 #include "sensorRegistry.h"
 #include "interface/interface.h"
 #include "battery.h"
+#include "MQTTTopic.h"
 
 namespace Core2Client {
-static String s_handshakeTopic = "";
-static String s_heartbeatTopic = "";
+static MQTTTopic s_handshakeTopic;
+static MQTTTopic s_heartbeatTopic;
 static bool announced = false;
 
 void Communication::initialize() {
-    s_handshakeTopic += "op/" + MQTT::getMACAddress() + "/handshake/hello";
-    s_heartbeatTopic += "op/" + MQTT::getMACAddress() + "/heartbeat";
+    s_handshakeTopic = MQTTTopic::create("op", "handshake/hello");
+    s_heartbeatTopic = MQTTTopic::create("op", "heartbeat");
 }
 
 void Communication::handshake() {
@@ -46,7 +47,7 @@ void Communication::handshake() {
     buffer[511] = '\0';
     String s = String(buffer);
 
-    MQTT::writeMessageOnTopic(s_handshakeTopic.c_str(), s.c_str());
+    MQTT::writeMessage(s_handshakeTopic, s.c_str());
     announced = true;
 }
 
@@ -60,6 +61,6 @@ void Communication::heartbeat() {
     buffer[511] = '\0';
     String s = String(buffer);
 
-    MQTT::writeMessageOnTopic(s_heartbeatTopic.c_str(), s.c_str());
+    MQTT::writeMessage(s_heartbeatTopic, s.c_str());
 }
 } // namespace Core2Client

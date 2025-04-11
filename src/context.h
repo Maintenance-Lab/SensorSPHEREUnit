@@ -7,18 +7,7 @@ namespace Core2Client {
 class MQTTTopic;
 class State;
 
-enum class StateType {
-    CONFIG_WIFI,
-    STARTUP,
-    AWAIT_HELLO_ACK,
-    IDLE,
-    CONFIG_TEST_START,
-    CONFIG_TEST_WAIT,
-    CONFIG_TEST_DONE,
-    DATA_START,
-    DATA_MEASURING,
-    DATA_STOP
-};
+enum class StateType { CONFIG_WIFI, HANDSHAKE, IDLE, CONFIG_TEST, MEASURING };
 
 class Context {
   public:
@@ -30,8 +19,8 @@ class Context {
 
     void changeState(StateType newState);
 
-    bool m_configValidated;
-    bool m_measurementActive;
+    bool m_configValidated = false;
+    bool m_measurementActive = false;
 
     Interface& getInterface() { return m_interface; }
 

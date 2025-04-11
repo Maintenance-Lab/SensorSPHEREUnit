@@ -5,6 +5,8 @@
 #include <string>
 
 namespace Core2Client {
+class MQTTTopic;
+
 enum DataStorageType { LOCAL_STORAGE, MQTT_STORAGE };
 constexpr uint32_t STORAGE_BATCH_DOCUMENT_SIZE = 8196;
 
@@ -14,10 +16,12 @@ class DataStorage {
     static void update();
     static JsonObject getNewMeasurementObject();
     static const String& getFileName() { return s_localStorageFilePath; }
+    static void storeData(const String& data);
 
   private:
     static DataStorageType s_storageType;
     static String s_localStorageFilePath;
+    static MQTTTopic s_topic;
 
     static size_t s_maxBatchSize;
     static size_t s_currentBatchSize;
@@ -29,7 +33,6 @@ class DataStorage {
     static void publishBatch();
     static void resetBatch();
 
-    static void storeData(const String& data);
     static void writeMessageSD(const String& data);
 };
 } // namespace Core2Client

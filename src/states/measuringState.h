@@ -2,16 +2,17 @@
 #include "state.h"
 
 namespace Core2Client {
-class ConfigTestStartState : public State {
+class MeasuringState : public State {
   public:
-    ConfigTestStartState() {}
-    virtual ~ConfigTestStartState() {}
+    MeasuringState() {}
+    virtual ~MeasuringState() {}
 
     void enter(Context& ctx) override;
     void loop(Context& ctx) override;
     void exit(Context& ctx) override;
     void draw(Interface& interface) override;
+    void onMQTTMessage(Context& ctx, const MQTTTopic& topic, const String& message) override;
     
-    DEFINE_STATE_NAME(ConfigTestStartState);
+    DEFINE_STATE_NAME(MeasuringState);
 };
 } // namespace Core2Client

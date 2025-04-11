@@ -1,16 +1,15 @@
 #include "core2client.h"
 #include "MQTT.h"
-#include "config.h"
+#include "context.h"
 #include "dataStorage.h"
 #include "sensorManager.h"
 #include "sensorRegistry.h"
 #include "utils/executionTimer.h"
 #include "utils/logging.h"
 #include <M5Core2.h>
-#include "context.h"
+
 
 namespace Core2Client {
-SensorSPHEREConfig s_config;
 Context s_ctx;
 
 void Client::setup() {
@@ -20,8 +19,8 @@ void Client::setup() {
     DataStorage::Initialize(10, 1000, DataStorageType::MQTT_STORAGE);
 
     s_ctx.setup();
-    //s_interface.setup();
-    //s_interface.setLayer(InterfaceType::CONFIG);
+    // s_interface.setup();
+    // s_interface.setLayer(InterfaceType::CONFIG);
 
     // SensorManager sensorManager;
     // sensorManager.discoverActiveAddresses();
@@ -49,7 +48,4 @@ void Client::loop() {
 
     updateScreenState();
 }
-
-SensorSPHEREConfig& Client::getConfig() { return s_config; }
-
 } // namespace Core2Client

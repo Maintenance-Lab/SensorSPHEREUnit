@@ -1,4 +1,5 @@
 #include "MQTT.h"
+#include "MQTTTopic.h"
 #include "core2client.h"
 #include "sensorRegistry.h"
 #include "utils/logging.h"
@@ -7,13 +8,15 @@
 #include <PubSubClient.h>
 #include <WiFi.h>
 
+
 namespace Core2Client {
 static String mqtt_server_ip;
 static const int mqtt_port = 1883;
 static const char* mqtt_username = "admin";
 static const char* mqtt_password = "coolrobot";
 
-static String s_baseTopic = "";
+static String s_dataTopic = "";
+static String s_opTopic = "";
 
 static WiFiClient s_wifiClient;
 static PubSubClient s_pubSubClient(s_wifiClient);
@@ -29,7 +32,8 @@ void onWifiConnected(WiFiEvent_t event, WiFiEventInfo_t info) {
     mqtt_server_ip = WiFi.gatewayIP().toString();
 
     s_pubSubClient.setServer(mqtt_server_ip.c_str(), mqtt_port);
-    s_baseTopic += "data/" + MQTT::getMACAddress() + "/msg";
+    s_dataTopic += "data/" + MQTT::getMACAddress();
+    s_opTopic += "op/" + MQTT::getMACAddress();
 }
 
 void MQTT::initialize() {
@@ -58,7 +62,7 @@ void MQTT::callback(char* topic, byte* payload, unsigned int length) {
         message += (char)payload[i];
     }
 
-    MQTTTopic mqttTopic(topic, s_MAC);
+    MQTTTopic mqttTopic = MQTTTopic::fromExisting(topic);
 
     if (mqttTopic.isValid()) {
         for (auto& cb : s_callbacks) {
@@ -98,10 +102,8 @@ void MQTT::loop() {
     s_pubSubClient.loop();
 }
 
-void MQTT::writeMessage(const String& message) { s_pubSubClient.publish(s_baseTopic.c_str(), message.c_str()); }
-
-void MQTT::writeMessageOnTopic(const String& topic, const String& message) {
-    s_pubSubClient.publish(topic.c_str(), message.c_str());
+void MQTT::writeMessage(const MQTTTopic& topic, const String& message) {
+    s_pubSubClient.publish(topic.getTopic().c_str(), message.c_str());
 }
 
 void MQTT::subscribe(const String& topic) {
