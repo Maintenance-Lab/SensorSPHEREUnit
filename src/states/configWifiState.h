@@ -1,9 +1,11 @@
 #pragma once
 #include "state.h"
-#include <ESPAsyncWebServer.h>
+#include <WiFi.h>
+#include <WiFiManager.h>
 
 namespace Core2Client {
-enum class NetworkConfigurationStatus { NONE, CONNECTING, CONNECTED, CONNECTION_FAILED };
+enum class NetworkConfigurationStatus { NONE, CONFIGURATION_PORTAL };
+
 class ConfigWifiState : public State {
   public:
     ConfigWifiState() {}
@@ -20,22 +22,18 @@ class ConfigWifiState : public State {
     DEFINE_STATE_NAME(ConfigWifiState);
 
   private:
-    Context* m_ctx;
-    AsyncWebServer m_webServer = AsyncWebServer(80);
-    String m_receivedSSID, m_receivedPassword;
-    AsyncWebServerRequest* m_receivedRequest;
-
-    String m_localNetworkSSID = "M5Stack_";
+    Context* m_ctx = nullptr;
+    WiFiManager m_wifiManager;
     String m_localNetworkPassword = "";
+    String m_apName = "";
+    String m_apIP = "";
+    bool m_continueToHandshake = false;
+    bool m_configuredNetworkAvailable = false;
+    unsigned long m_countdownStartTime = 0;
+    unsigned long m_countdownTime = 5000;
 
-    const uint32_t m_countdownTime = 5000;
-    uint32_t m_countdownStartTime = 0;
-    bool m_networkConfigurationAvailable = false;
-    bool m_configurationFileAvailable = false;
-    bool m_continueToMainLayer = false;
-    bool m_storageAvailable = false;
-
-    void updateConnectionStatus(NetworkConfigurationStatus status);
-    NetworkConfigurationStatus m_connectionStatus = NetworkConfigurationStatus::NONE;
+    void setupWiFiManager();
+    void onConfigPortalStart(WiFiManager* myWiFiManager);
+    void onSaveConfig();
 };
 } // namespace Core2Client
