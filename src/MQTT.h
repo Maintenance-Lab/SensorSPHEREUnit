@@ -16,8 +16,8 @@ class MQTT {
 
     static void writeMessage(const MQTTTopic& topic, const String& message);
 
-    static void subscribe(const String& topic);
-    static void unsubscribe(const String& topic);
+    static void subscribe(const MQTTTopic& topic);
+    static void unsubscribe(const MQTTTopic& topic);
 
     static void registerCallback(MQTTCallback cb);
 

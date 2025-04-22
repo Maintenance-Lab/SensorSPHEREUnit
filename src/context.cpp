@@ -56,6 +56,8 @@ void Context::changeState(StateType stateType) {
         LOGLN(m_currentState->getName());
         m_currentState->enter(*this);
     }
+
+    m_interface.redraw();
 }
 
 void Context::onMessageReceived(const MQTTTopic& topic, const String& message) {

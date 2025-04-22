@@ -37,13 +37,13 @@ void onWifiConnected(WiFiEvent_t event, WiFiEventInfo_t info) {
 }
 
 void MQTT::initialize() {
+    WiFi.onEvent(onWifiConnected, WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_GOT_IP);
     WiFi.mode(WIFI_STA);
     vTaskDelay(1000 / portTICK_RATE_MS);
 
     s_MAC = WiFi.macAddress();
 
     //WiFi.begin(config.m_networkSSID.c_str(), config.m_networkPassword.c_str());
-    WiFi.onEvent(onWifiConnected, WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_GOT_IP);
 }
 
 void MQTT::callback(char* topic, byte* payload, unsigned int length) {
@@ -105,26 +105,26 @@ void MQTT::writeMessage(const MQTTTopic& topic, const String& message) {
     s_pubSubClient.publish(topic.getTopic().c_str(), message.c_str());
 }
 
-void MQTT::subscribe(const String& topic) {
-    auto found = std::find(s_subscribedTopics.begin(), s_subscribedTopics.end(), topic);
+void MQTT::subscribe(const MQTTTopic& topic) {
+    auto found = std::find(s_subscribedTopics.begin(), s_subscribedTopics.end(), topic.getTopic());
     if (found != s_subscribedTopics.end()) {
         return;
     }
 
-    s_subscribedTopics.push_back(topic);
+    s_subscribedTopics.push_back(topic.getTopic().c_str());
 
-    s_pubSubClient.subscribe(topic.c_str());
+    s_pubSubClient.subscribe(topic.getTopic().c_str());
 }
 
-void MQTT::unsubscribe(const String& topic) {
-    auto found = std::find(s_subscribedTopics.begin(), s_subscribedTopics.end(), topic);
+void MQTT::unsubscribe(const MQTTTopic& topic) {
+    auto found = std::find(s_subscribedTopics.begin(), s_subscribedTopics.end(), topic.getTopic());
     if (found == s_subscribedTopics.end()) {
         return;
     }
 
     s_subscribedTopics.erase(found);
 
-    s_pubSubClient.unsubscribe(topic.c_str());
+    s_pubSubClient.unsubscribe(topic.getTopic().c_str());
 }
 
 void MQTT::registerCallback(MQTTCallback cb) { s_callbacks.push_back(cb); }

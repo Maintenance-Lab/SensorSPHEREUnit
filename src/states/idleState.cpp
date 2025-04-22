@@ -5,7 +5,8 @@
 #include "MQTTTopic.h"
 
 namespace Core2Client {
-void IdleState::enter(Context& ctx) {}
+void IdleState::enter(Context& ctx) {
+}
 
 void IdleState::loop(Context& ctx) {
     m_heartbeatExecutor.update();
