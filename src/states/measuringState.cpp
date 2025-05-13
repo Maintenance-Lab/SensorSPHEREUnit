@@ -9,8 +9,7 @@ namespace Core2Client {
 void MeasuringState::enter(Context& ctx) {}
 
 void MeasuringState::loop(Context& ctx) {
-    String data = "{\"test\":5}";
-    DataStorage::storeData(data);
+    SensorRegistry::gatherDataLoop();
 }
 
 void MeasuringState::exit(Context& ctx) {}

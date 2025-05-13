@@ -4,10 +4,13 @@
 #include "context.h"
 #include "utils/logging.h"
 #include "MQTT.h"
+#include "sensorRegistry.h"
 
 namespace Core2Client {
 void HandshakeState::enter(Context& ctx) {
     MQTT::subscribe(MQTTTopic::create("op", "handshake/ack"));
+
+    SensorRegistry::gatherConnectedSensors();
 
     m_timeoutGuard.start();
 
