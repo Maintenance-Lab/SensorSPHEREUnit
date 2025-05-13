@@ -11,6 +11,7 @@ class MQTT {
   public:
     using MQTTCallback = std::function<void(const MQTTTopic& topic, const String& message)>;
 
+    static void initializeMacAddress();
     static void initialize();
     static void loop();
 
@@ -22,13 +23,13 @@ class MQTT {
     static void registerCallback(MQTTCallback cb);
 
     static ConnectionStatus getConnectionStatus() { return s_connectionStatus; }
-    static const String& getMACAddress() { return s_MAC; }
+    static const String& getMACAddress() { return s_macAddress; }
 
   private:
     static void updateConnection();
     static void callback(char* topic, byte* payload, unsigned int length);
 
-    static String s_MAC;
+    static String s_macAddress;
     static ConnectionStatus s_connectionStatus;
     static PeriodicExecutor s_updateConnectionExecutor;
 };

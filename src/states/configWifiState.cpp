@@ -48,7 +48,8 @@ void ConfigWifiState::setupWiFiManager() {
     m_wifiManager.setMenu(menu);
 
     LOGLN("Starting WiFiManager autoConnect");
-    m_continueToHandshake = m_wifiManager.autoConnect(apName.c_str(), m_localNetworkPassword.c_str());
+    m_continueToHandshake = m_configuredNetworkAvailable = m_wifiManager.getWiFiIsSaved();
+    m_wifiManager.autoConnect(apName.c_str(), m_localNetworkPassword.c_str());
 
     if (m_continueToHandshake) {
         LOGLN("WiFi connected successfully");
@@ -75,21 +76,20 @@ void ConfigWifiState::loop(Context& ctx) {
 }
 
 void ConfigWifiState::draw(Interface& ctx) {
-    if (m_continueToHandshake) {
+    if (m_configuredNetworkAvailable) {
+        M5.Lcd.setCursor(0, 100);
+        M5.Lcd.printf("Configured network found:");
+        M5.Lcd.setCursor(0, 120);
+        M5.Lcd.printf(m_wifiManager.getWiFiSSID().c_str());
+    } else {
         M5.Lcd.setCursor(0, 100);
         M5.Lcd.printf("Configuration network");
         M5.Lcd.setCursor(0, 120);
         M5.Lcd.printf(" SSID: %s\n", m_apName.c_str());
         M5.Lcd.printf(" Password: %s\n", m_localNetworkPassword.c_str());
         M5.Lcd.printf(" Web portal: %s\n", m_apIP.c_str());
-
         M5.Lcd.setCursor(0, 180);
         M5.Lcd.printf("Status: %s", "WiFi Portal active");
-    } else {
-        M5.Lcd.setCursor(0, 100);
-        M5.Lcd.printf("Configured network found:");
-        M5.Lcd.setCursor(0, 120);
-        M5.Lcd.printf(WiFi.SSID().c_str());
     }
 
     if (m_continueToHandshake) {

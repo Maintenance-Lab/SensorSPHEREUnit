@@ -1,7 +1,8 @@
 #include "interface.h"
-#include <M5Core2.h>
 #include "battery.h"
 #include "state.h"
+#include <M5Core2.h>
+
 
 namespace Core2Client {
 void Interface::initialize() {
@@ -25,9 +26,9 @@ void Interface::loop(State* currentState) {
 
         displayBattery();
 
-        // TODO: Draw the name of the current state here
-        
         if (currentState) {
+            M5.Lcd.setCursor(0, 65);
+            M5.Lcd.printf(currentState->getName(), 0, 45);
             currentState->draw(*this);
         }
 

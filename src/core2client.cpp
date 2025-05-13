@@ -16,6 +16,8 @@ void Client::setup() {
     M5.begin(true, true, true, true, kMBusModeOutput, false);
     INITLOG();
 
+    MQTT::initializeMacAddress();
+
     s_ctx.setup();
     // s_interface.setup();
     // s_interface.setLayer(InterfaceType::CONFIG);

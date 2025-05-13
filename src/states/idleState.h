@@ -6,7 +6,7 @@ constexpr uint32_t heartbeatInterval = 10000; // 10 seconds
 
 class IdleState : public State {
   public:
-    IdleState() : m_heartbeatExecutor(30000, [this] { heartbeat(); }) {}
+    IdleState();
     virtual ~IdleState() {}
 
     void enter(Context& ctx) override;

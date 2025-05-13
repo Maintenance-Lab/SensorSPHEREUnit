@@ -7,7 +7,7 @@ constexpr uint32_t handshakeTimeout = 20000; // 20 seconds
 
 class HandshakeState : public State {
   public:
-    HandshakeState() : m_timeoutGuard(handshakeTimeout) {}
+    HandshakeState();
     virtual ~HandshakeState() {}
 
     void enter(Context& ctx) override;

@@ -1,12 +1,17 @@
 #include "idleState.h"
+#include "MQTTTopic.h"
 #include "communication.h"
 #include "context.h"
 #include "utils/logging.h"
-#include "MQTTTopic.h"
+#include "MQTT.h"
 
 namespace Core2Client {
-void IdleState::enter(Context& ctx) {
+IdleState::IdleState() : m_heartbeatExecutor(30000, [this] { heartbeat(); }) {
+    MQTT::subscribe(MQTTTopic::create("op", "validateConfiguration"));
+    MQTT::subscribe(MQTTTopic::create("op", "state"));
 }
+
+void IdleState::enter(Context& ctx) {}
 
 void IdleState::loop(Context& ctx) {
     m_heartbeatExecutor.update();
@@ -18,11 +23,15 @@ void IdleState::exit(Context& ctx) {}
 void IdleState::draw(Interface& ctx) {}
 void IdleState::onMQTTMessage(Context& ctx, const MQTTTopic& topic, const String& message) {
     if (topic.doesStrippedTopicMatch("validateConfiguration")) {
-        LOGLN("[State] ");
+        LOGLN("[State] Validate configuration command received");
         ctx.changeState(StateType::CONFIG_TEST);
-    } else if (topic.doesStrippedTopicMatch("start") && ctx.m_configValidated) {
-        LOGLN("[State] Start command received");
-        ctx.changeState(StateType::MEASURING);
+    } else if (topic.doesStrippedTopicMatch("start")) {
+        if (ctx.m_configValidated) {
+            LOGLN("[State] Start command received");
+            ctx.changeState(StateType::MEASURING);
+        } else {
+            LOGLN("[State] Start command received but configuration not validated");
+        }
     }
 }
 

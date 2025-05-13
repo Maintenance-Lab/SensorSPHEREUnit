@@ -24,7 +24,7 @@ static PubSubClient s_pubSubClient(s_wifiClient);
 static std::vector<String> s_subscribedTopics;
 static std::vector<MQTT::MQTTCallback> s_callbacks;
 
-String MQTT::s_MAC;
+String MQTT::s_macAddress;
 ConnectionStatus MQTT::s_connectionStatus;
 PeriodicExecutor MQTT::s_updateConnectionExecutor(1000, MQTT::updateConnection);
 
@@ -32,18 +32,20 @@ void onWifiConnected(WiFiEvent_t event, WiFiEventInfo_t info) {
     mqtt_server_ip = WiFi.gatewayIP().toString();
 
     s_pubSubClient.setServer(mqtt_server_ip.c_str(), mqtt_port);
+    for(auto& topic : s_subscribedTopics) {
+        s_pubSubClient.subscribe(topic.c_str());
+    }
     s_dataTopic += "data/" + MQTT::getMACAddress();
     s_opTopic += "op/" + MQTT::getMACAddress();
 }
 
+void MQTT::initializeMacAddress() {
+    s_macAddress = WiFi.macAddress().c_str();
+}
 void MQTT::initialize() {
     WiFi.onEvent(onWifiConnected, WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_GOT_IP);
     WiFi.mode(WIFI_STA);
     vTaskDelay(1000 / portTICK_RATE_MS);
-
-    s_MAC = WiFi.macAddress();
-
-    //WiFi.begin(config.m_networkSSID.c_str(), config.m_networkPassword.c_str());
 }
 
 void MQTT::callback(char* topic, byte* payload, unsigned int length) {
@@ -85,7 +87,7 @@ void MQTT::updateConnection() {
     }
 
     if (s_connectionStatus != ConnectionStatus::DISCONNECTED && !s_pubSubClient.connected()) {
-        if (s_pubSubClient.connect(s_MAC.c_str(), mqtt_username, mqtt_password)) {
+        if (s_pubSubClient.connect(s_macAddress.c_str(), mqtt_username, mqtt_password)) {
             s_connectionStatus = ConnectionStatus::MQTTCONNECTED;
             s_pubSubClient.setCallback(callback);
         }

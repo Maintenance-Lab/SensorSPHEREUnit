@@ -4,7 +4,7 @@
 namespace Core2Client {
 class MeasuringState : public State {
   public:
-    MeasuringState() {}
+    MeasuringState();
     virtual ~MeasuringState() {}
 
     void enter(Context& ctx) override;
