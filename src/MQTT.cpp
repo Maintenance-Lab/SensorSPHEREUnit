@@ -8,7 +8,6 @@
 #include <PubSubClient.h>
 #include <WiFi.h>
 
-
 namespace Core2Client {
 static String mqtt_server_ip;
 static const int mqtt_port = 1883;
@@ -31,17 +30,17 @@ PeriodicExecutor MQTT::s_updateConnectionExecutor(1000, MQTT::updateConnection);
 void onWifiConnected(WiFiEvent_t event, WiFiEventInfo_t info) {
     mqtt_server_ip = WiFi.gatewayIP().toString();
 
+    LOG("MQTT IP: ");
+    LOGLN(mqtt_server_ip);
+
     s_pubSubClient.setServer(mqtt_server_ip.c_str(), mqtt_port);
-    for(auto& topic : s_subscribedTopics) {
-        s_pubSubClient.subscribe(topic.c_str());
-    }
+    s_pubSubClient.setBufferSize(512);
+
     s_dataTopic += "data/" + MQTT::getMACAddress();
     s_opTopic += "op/" + MQTT::getMACAddress();
 }
 
-void MQTT::initializeMacAddress() {
-    s_macAddress = WiFi.macAddress().c_str();
-}
+void MQTT::initializeMacAddress() { s_macAddress = WiFi.macAddress().c_str(); }
 void MQTT::initialize() {
     WiFi.onEvent(onWifiConnected, WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_GOT_IP);
     WiFi.mode(WIFI_STA);
@@ -70,7 +69,7 @@ void MQTT::callback(char* topic, byte* payload, unsigned int length) {
             cb(mqttTopic, message);
         }
     } else {
-        LOG("Received message on topic that does not match op/MAC: ");
+        LOG("Received message on topic that does not match op/<MAC>/...: ");
         LOGLN(topic);
     }
 }
@@ -90,6 +89,10 @@ void MQTT::updateConnection() {
         if (s_pubSubClient.connect(s_macAddress.c_str(), mqtt_username, mqtt_password)) {
             s_connectionStatus = ConnectionStatus::MQTTCONNECTED;
             s_pubSubClient.setCallback(callback);
+
+            for (auto& t : s_subscribedTopics) {
+                s_pubSubClient.subscribe(t.c_str());
+            }
         }
     }
 
@@ -104,7 +107,19 @@ void MQTT::loop() {
 }
 
 void MQTT::writeMessage(const MQTTTopic& topic, const String& message) {
-    s_pubSubClient.publish(topic.getTopic().c_str(), message.c_str());
+    LOG("Publishing message to topic: ");
+    LOGLN(topic.getTopic().c_str());
+
+    bool ok = s_pubSubClient.publish(topic.getTopic().c_str(), message.c_str());
+    if (!ok) {
+        int8_t rc = s_pubSubClient.state();
+        LOG(F("publish() failed, state="));
+        LOG(rc);
+        LOG(F(", payloadlen="));
+        LOG(strlen(message.c_str()));
+        LOG(F(", bufferSize="));
+        LOGLN(s_pubSubClient.getBufferSize());
+    }
 }
 
 void MQTT::subscribe(const MQTTTopic& topic) {

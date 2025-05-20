@@ -1,4 +1,5 @@
 #include "interface.h"
+#include "MQTT.h"
 #include "battery.h"
 #include "state.h"
 #include <M5Core2.h>
@@ -23,6 +24,24 @@ void Interface::loop(State* currentState) {
 
         M5.Lcd.drawCentreString("SensorSPHERE", 0, 30, 2);
         M5.Lcd.drawLine(0, 60, 178, 60, TFT_LIGHTGREY);
+
+        M5.Lcd.setTextSize(1);
+        switch (MQTT::getConnectionStatus()) {
+        case DISCONNECTED:
+            M5.Lcd.setTextColor(TFT_RED);
+            M5.Lcd.drawRightString("Disconnected", 308, 9, 2);
+            break;
+        case WIFICONNECTED:
+            M5.Lcd.setTextColor(TFT_YELLOW);
+            M5.Lcd.drawRightString("WiFi", 308, 9, 2);
+            break;
+        case MQTTCONNECTED:
+            M5.Lcd.setTextColor(TFT_GREEN);
+            M5.Lcd.drawRightString("WiFi+MQTT", 308, 9, 2);
+            break;
+        }
+
+        M5.Lcd.setTextColor(TFT_WHITE);
 
         displayBattery();
 

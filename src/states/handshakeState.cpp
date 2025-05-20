@@ -8,13 +8,12 @@
 
 namespace Core2Client {
 HandshakeState::HandshakeState() : m_timeoutGuard(handshakeTimeout) {
-    MQTT::subscribe(MQTTTopic::create("op", "handshake/ack"));
-    LOGLN(MQTTTopic::create("op", "handshake/ack").getTopic().c_str());
+    m_topic = MQTTTopic::create("op", "handshake/ack");
+    MQTT::subscribe(m_topic);
 }
 
 void HandshakeState::enter(Context& ctx) {
     SensorRegistry::gatherConnectedSensors();
-    MQTT::subscribe(MQTTTopic::create("op", "handshake/ack"));
     m_timeoutGuard.start();
 
     Communication::initialize();
@@ -25,7 +24,7 @@ void HandshakeState::loop(Context& ctx) {
     if (m_timeoutGuard.hasTimedOut()) {
         LOGLN("[State] Handshake timeout retrying...");
         Communication::handshake();
-    MQTT::subscribe(MQTTTopic::create("op", "handshake/ack"));
+        MQTT::subscribe(m_topic);
 
         m_timeoutGuard.reset();
     }
