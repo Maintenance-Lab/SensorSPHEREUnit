@@ -8,7 +8,7 @@
 namespace Core2Client {
 IdleState::IdleState() : m_heartbeatExecutor(30000, [this] { heartbeat(); }) {
     MQTT::subscribe(MQTTTopic::create("op", "validateConfiguration"));
-    MQTT::subscribe(MQTTTopic::create("op", "state"));
+    MQTT::subscribe(MQTTTopic::create("op", "start"));
 }
 
 void IdleState::enter(Context& ctx) {}

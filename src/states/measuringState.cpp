@@ -7,9 +7,11 @@
 #include "sensorRegistry.h"
 
 namespace Core2Client {
-MeasuringState::MeasuringState() { MQTT::subscribe(MQTTTopic::create("op", "stop")); }
+MeasuringState::MeasuringState() {}
 
-void MeasuringState::enter(Context& ctx) {}
+void MeasuringState::enter(Context& ctx) {
+    MQTT::subscribe(MQTTTopic::create("op", "stop")); 
+}
 
 void MeasuringState::loop(Context& ctx) { SensorRegistry::gatherDataLoop(); }
 
