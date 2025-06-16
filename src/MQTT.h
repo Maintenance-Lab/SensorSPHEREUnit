@@ -1,15 +1,17 @@
 #pragma once
 #include "connectionStatus.h"
+#include "utils/constants.h"
 #include "utils/periodicExecutor.h"
 #include <Arduino.h>
 #include <vector>
+#include <ArduinoJson.h>
 
 namespace Core2Client {
 class MQTTTopic;
 
 class MQTT {
   public:
-    using MQTTCallback = std::function<void(const MQTTTopic& topic, const String& message)>;
+    using MQTTCallback = std::function<void(const MQTTTopic& topic, const StaticJsonDocument<MAX_JSON_SIZE>& json)>;
 
     static void initializeMacAddress();
     static void initialize();

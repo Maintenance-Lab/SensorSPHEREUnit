@@ -8,7 +8,6 @@
 #include "states/measuringState.h"
 #include "utils/logging.h"
 
-
 namespace Core2Client {
 Context::Context() : m_currentState(nullptr), m_configValidated(false), m_measurementActive(false) {}
 
@@ -62,7 +61,7 @@ void Context::changeState(StateType stateType) {
     m_interface.redraw();
 }
 
-void Context::onMessageReceived(const MQTTTopic& topic, const String& message) {
-    m_currentState->onMQTTMessage(*this, topic, message);
+void Context::onMessageReceived(const MQTTTopic& topic, const StaticJsonDocument<MAX_JSON_SIZE>& json) {
+    m_currentState->onMQTTMessage(*this, topic, json);
 }
 } // namespace Core2Client

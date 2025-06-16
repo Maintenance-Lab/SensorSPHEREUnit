@@ -2,6 +2,8 @@
 #include "interface/interface.h"
 #include <Arduino.h>
 #include <unordered_map>
+#include <ArduinoJson.h>
+#include "utils/constants.h"
 
 namespace Core2Client {
 class MQTTTopic;
@@ -25,7 +27,7 @@ class Context {
     Interface& getInterface() { return m_interface; }
 
   private:
-    void onMessageReceived(const MQTTTopic& topic, const String& message);
+    void onMessageReceived(const MQTTTopic& topic, const StaticJsonDocument<MAX_JSON_SIZE>& json);
 
     Interface m_interface;
     State* m_currentState;

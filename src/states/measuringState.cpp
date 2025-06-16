@@ -18,7 +18,7 @@ void MeasuringState::loop(Context& ctx) { SensorRegistry::gatherDataLoop(); }
 void MeasuringState::exit(Context& ctx) { MQTT::unsubscribe(MQTTTopic::create("op", "stop")); }
 
 void MeasuringState::draw(Interface& ctx) {}
-void MeasuringState::onMQTTMessage(Context& ctx, const MQTTTopic& topic, const String& message) {
+void MeasuringState::onMQTTMessage(Context& ctx, const MQTTTopic& topic, const StaticJsonDocument<MAX_JSON_SIZE>& json) {
     if (topic.doesStrippedTopicMatch("stop")) {
         LOGLN("[State] Stop command received");
         ctx.changeState(StateType::IDLE);

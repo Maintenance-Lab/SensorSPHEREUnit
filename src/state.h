@@ -1,5 +1,7 @@
 #pragma once
 #include "interface/interface.h"
+#include <ArduinoJson.h>
+#include "utils/constants.h"
 
 // Macro for generating a function which returns the state name. Should be defined in all state classes.
 #define DEFINE_STATE_NAME(CLASS_NAME)                                                                                  \
@@ -25,7 +27,7 @@ class State {
     virtual void draw(Interface& interface) = 0;
 
     // Called when a MQTT message is received.
-    virtual void onMQTTMessage(Context& ctx, const MQTTTopic& topic, const String& message) {}
+    virtual void onMQTTMessage(Context& ctx, const MQTTTopic& topic, const StaticJsonDocument<MAX_JSON_SIZE>& json) {}
 
     virtual const char* getName() const = 0;
 };

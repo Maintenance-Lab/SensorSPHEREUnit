@@ -1,9 +1,11 @@
 #include "idleState.h"
+#include "MQTT.h"
 #include "MQTTTopic.h"
 #include "communication.h"
 #include "context.h"
 #include "utils/logging.h"
-#include "MQTT.h"
+#include <ArduinoJson.h>
+
 
 namespace Core2Client {
 IdleState::IdleState() : m_heartbeatExecutor(30000, [this] { heartbeat(); }) {
@@ -21,9 +23,10 @@ void IdleState::loop(Context& ctx) {
 
 void IdleState::exit(Context& ctx) {}
 void IdleState::draw(Interface& ctx) {}
-void IdleState::onMQTTMessage(Context& ctx, const MQTTTopic& topic, const String& message) {
+void IdleState::onMQTTMessage(Context& ctx, const MQTTTopic& topic, const StaticJsonDocument<MAX_JSON_SIZE>& json) {
     if (topic.doesStrippedTopicMatch("validateConfiguration")) {
         LOGLN("[State] Validate configuration command received");
+
         ctx.changeState(StateType::CONFIG_TEST);
     } else if (topic.doesStrippedTopicMatch("start")) {
         if (ctx.m_configValidated) {

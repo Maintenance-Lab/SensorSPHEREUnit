@@ -65,8 +65,17 @@ void MQTT::callback(char* topic, byte* payload, unsigned int length) {
     MQTTTopic mqttTopic = MQTTTopic::fromExisting(topic);
 
     if (mqttTopic.isValid()) {
-        for (auto& cb : s_callbacks) {
-            cb(mqttTopic, message);
+        StaticJsonDocument<MAX_JSON_SIZE> json;
+        DeserializationError error = deserializeJson(json, message);
+
+        if (error) {
+            LOG(F("deserializeJson() failed: "));
+            LOGLN(error.f_str());
+            return;
+        } else {
+            for (auto& cb : s_callbacks) {
+                cb(mqttTopic, json);
+            }
         }
     } else {
         LOG("Received message on topic that does not match op/<MAC>/...: ");
