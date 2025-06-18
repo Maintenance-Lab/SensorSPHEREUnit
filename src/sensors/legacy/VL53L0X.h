@@ -1,9 +1,8 @@
 #pragma once
-#include "MQTT.h"
+#include "communication/MQTT.h"
 #include "sensors/sensor.h"
 #include "utils/logging.h"
 #include <ArduinoJson.h>
-#include <dataStorage.h>
 
 namespace Core2Client {
 class VL53L0X : public Sensor {

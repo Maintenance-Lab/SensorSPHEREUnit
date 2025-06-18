@@ -1,12 +1,12 @@
 #include "communication.h"
 #include "MQTT.h"
+#include "MQTTTopic.h"
+#include "interface/interface.h"
+#include "sensors/sensorRegistry.h"
+#include "storage/battery.h"
+#include "utils/constants.h"
 #include "utils/logging.h"
 #include <ArduinoJson.h>
-#include "sensorRegistry.h"
-#include "interface/interface.h"
-#include "battery.h"
-#include "MQTTTopic.h"
-#include "utils/constants.h"
 #include <WiFi.h>
 
 namespace Core2Client {
@@ -20,11 +20,6 @@ void Communication::initialize() {
 }
 
 void Communication::handshake() {
-    // if already announced
-    //if (announced) {
-    //    return;
-    //}
-
     StaticJsonDocument<512> doc;
     doc["mac"] = MQTT::getMACAddress();
     doc["firmware"] = FIRMWARE_VERSION;
@@ -34,7 +29,7 @@ void Communication::handshake() {
 
     JsonArray sensors = doc.createNestedArray("sensorModules");
 
-     for (auto& unit : SensorRegistry::getConnectedUnits()) {
+    for (auto& unit : SensorRegistry::getConnectedUnits()) {
         JsonObject sensor = sensors.createNestedObject();
         sensor["manufacturer"] = unit->getManufacturer();
         sensor["model"] = unit->getModel();
@@ -58,11 +53,11 @@ void Communication::heartbeat() {
     doc["mac"] = MQTT::getMACAddress();
     doc["firmware"] = FIRMWARE_VERSION;
     doc["uptime"] = millis() / 1000;
-    doc["batteryLevel"] = getBatteryPercentage();	
+    doc["batteryLevel"] = getBatteryPercentage();
     doc["chargingStatus"] = M5.Axp.isCharging();
     doc["ipAddress"] = WiFi.localIP().toString();
     doc["mqttStatus"] = ConnectionStatusToString(MQTT::getConnectionStatus());
-    doc["status"] = "OK"; //OK/WARNING/ERROR/CRITICAL/UNKNOWN
+    doc["status"] = "OK"; // OK/WARNING/ERROR/CRITICAL/UNKNOWN
 
     static char buffer[512];
     size_t n = serializeJson(doc, buffer);

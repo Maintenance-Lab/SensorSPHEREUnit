@@ -1,9 +1,8 @@
 #include "interface.h"
-#include "MQTT.h"
-#include "battery.h"
-#include "state.h"
+#include "communication/MQTT.h"
+#include "states/state.h"
+#include "storage/battery.h"
 #include <M5Core2.h>
-
 
 namespace Core2Client {
 void Interface::initialize() {

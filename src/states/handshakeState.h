@@ -1,7 +1,7 @@
 #pragma once
 #include "state.h"
 #include "utils/timeoutGuard.h"
-#include "MQTTTopic.h"
+#include "communication/MQTTTopic.h"
 
 namespace Core2Client {
 constexpr uint32_t handshakeTimeout = 20000; // 20 seconds

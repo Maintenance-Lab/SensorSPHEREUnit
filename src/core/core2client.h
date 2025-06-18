@@ -1,5 +1,4 @@
 #pragma once
-#include "sensorManager.h"
 
 namespace Core2Client {
 

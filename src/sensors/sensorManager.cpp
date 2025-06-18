@@ -1,5 +1,5 @@
 #include "sensorManager.h"
-#include "core2client.h"
+#include "core/core2client.h"
 #include "mediators/PaHUB.h"
 #include "utils/executionTimer.h"
 #include "utils/logging.h"

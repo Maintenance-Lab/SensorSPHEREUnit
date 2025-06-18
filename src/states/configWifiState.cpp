@@ -1,7 +1,7 @@
-#include "configWifiState.h"
-#include "context.h"
-#include "core2client.h"
-#include "fileStorage.h"
+#include "states/configWifiState.h"
+#include "core/context.h"
+#include "core/core2client.h"
+#include "storage/fileStorage.h"
 #include <WiFiManager.h>
 #include <utils/logging.h>
 

@@ -1,13 +1,12 @@
-#include "core2client.h"
-#include "MQTT.h"
+#include "core/core2client.h"
+#include "communication/MQTT.h"
 #include "context.h"
-#include "dataStorage.h"
-#include "sensorManager.h"
-#include "sensorRegistry.h"
+#include "sensors/sensorManager.h"
+#include "sensors/sensorRegistry.h"
+#include "storage/dataStorage.h"
 #include "utils/executionTimer.h"
 #include "utils/logging.h"
 #include <M5Core2.h>
-
 
 namespace Core2Client {
 Context s_ctx;

@@ -1,11 +1,10 @@
 #include "idleState.h"
-#include "MQTT.h"
-#include "MQTTTopic.h"
-#include "communication.h"
-#include "context.h"
+#include "communication/MQTT.h"
+#include "communication/MQTTTopic.h"
+#include "communication/communication.h"
+#include "core/context.h"
 #include "utils/logging.h"
 #include <ArduinoJson.h>
-
 
 namespace Core2Client {
 IdleState::IdleState() : m_heartbeatExecutor(30000, [this] { heartbeat(); }) {

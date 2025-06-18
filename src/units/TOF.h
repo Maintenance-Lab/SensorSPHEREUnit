@@ -3,7 +3,7 @@
 #include "VL53L0X.h"
 #include "utils/constants.h"
 #include <utils/logging.h>
-#include "dataStorage.h"
+#include "storage/dataStorage.h"
 #include <ArduinoJson.h>
 
 namespace Core2Client {

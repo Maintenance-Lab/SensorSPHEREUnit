@@ -1,7 +1,7 @@
 #include "MQTT.h"
 #include "MQTTTopic.h"
-#include "core2client.h"
-#include "sensorRegistry.h"
+#include "core/core2client.h"
+#include "sensors/sensorRegistry.h"
 #include "utils/logging.h"
 #include <Arduino.h>
 #include <ArduinoJson.h>

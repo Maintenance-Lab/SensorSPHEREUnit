@@ -1,6 +1,6 @@
 #pragma once
-#include "MQTT.h"
-#include "fileStorage.h"
+#include "communication/MQTT.h"
+#include "storage/fileStorage.h"
 #include <ArduinoJson.h>
 #include <string>
 

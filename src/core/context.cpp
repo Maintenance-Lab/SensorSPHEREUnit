@@ -1,12 +1,13 @@
 #include "context.h"
-#include "MQTT.h"
-#include "dataStorage.h"
+#include "communication/MQTT.h"
 #include "states/configTestState.h"
 #include "states/configWifiState.h"
 #include "states/handshakeState.h"
 #include "states/idleState.h"
 #include "states/measuringState.h"
+#include "storage/dataStorage.h"
 #include "utils/logging.h"
+
 
 namespace Core2Client {
 Context::Context() : m_currentState(nullptr), m_configValidated(false), m_measurementActive(false) {}

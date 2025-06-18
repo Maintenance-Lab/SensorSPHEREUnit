@@ -1,6 +1,7 @@
 #pragma once
 #include "state.h"
 #include "utils/periodicExecutor.h"
+
 namespace Core2Client {
 constexpr uint32_t heartbeatInterval = 10000; // 10 seconds
 

@@ -1,4 +1,4 @@
-#include "core2client.h"
+#include "core/core2client.h"
 
 Core2Client::Client client;
 

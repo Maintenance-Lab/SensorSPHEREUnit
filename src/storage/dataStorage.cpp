@@ -1,6 +1,6 @@
-#include "dataStorage.h"
+#include "storage/dataStorage.h"
 #include "utils/logging.h"
-#include "MQTTTopic.h"
+#include "communication/MQTTTopic.h"
 
 namespace Core2Client {
 DataStorageType DataStorage::s_storageType = DataStorageType::MQTT_STORAGE;

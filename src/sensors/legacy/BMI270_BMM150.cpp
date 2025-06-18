@@ -1,6 +1,5 @@
 #include "BMI270_BMM150.h"
 #include <ArduinoJson.h>
-#include <dataStorage.h>
 #include <utils/logging.h>
 
 /*
