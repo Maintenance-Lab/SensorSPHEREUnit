@@ -11,7 +11,7 @@ class MQTTTopic;
 
 class MQTT {
   public:
-    using MQTTCallback = std::function<void(const MQTTTopic& topic, const StaticJsonDocument<MAX_JSON_SIZE>& json)>;
+    using MQTTCallback = std::function<void(const MQTTTopic& topic, StaticJsonDocument<MAX_JSON_SIZE>& json)>;
 
     static void initializeMacAddress();
     static void initialize();

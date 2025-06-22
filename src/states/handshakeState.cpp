@@ -32,8 +32,7 @@ void HandshakeState::loop(Context& ctx) {
 void HandshakeState::exit(Context& ctx) {}
 
 void HandshakeState::draw(Interface& ctx) {}
-void HandshakeState::onMQTTMessage(Context& ctx, const MQTTTopic& topic,
-                                   const StaticJsonDocument<MAX_JSON_SIZE>& json) {
+void HandshakeState::onMQTTMessage(Context& ctx, const MQTTTopic& topic, StaticJsonDocument<MAX_JSON_SIZE>& json) {
     LOG("[State] Handshake message received: ");
     LOGLN(topic.getTopic().c_str());
     if (topic.doesStrippedTopicMatch("handshake/ack")) {

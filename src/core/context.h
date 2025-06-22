@@ -27,7 +27,7 @@ class Context {
     Interface& getInterface() { return m_interface; }
 
   private:
-    void onMessageReceived(const MQTTTopic& topic, const StaticJsonDocument<MAX_JSON_SIZE>& json);
+    void onMessageReceived(const MQTTTopic& topic, StaticJsonDocument<MAX_JSON_SIZE>& json);
 
     Interface m_interface;
     State* m_currentState;

@@ -27,7 +27,7 @@ class State {
     virtual void draw(Interface& interface) = 0;
 
     // Called when a MQTT message is received.
-    virtual void onMQTTMessage(Context& ctx, const MQTTTopic& topic, const StaticJsonDocument<MAX_JSON_SIZE>& json) {}
+    virtual void onMQTTMessage(Context& ctx, const MQTTTopic& topic, StaticJsonDocument<MAX_JSON_SIZE>& json) {}
 
     virtual const char* getName() const = 0;
 };

@@ -23,6 +23,7 @@ void SensorRegistry::gatherConnectedSensors() {
         if (unit->testSensorConnection()) {
             LOGLN("...success");
             s_units.push_back(unit);
+            unit->initializeConfiguration();
         } else {
             LOGLN("...failed");
         }

@@ -2,14 +2,16 @@
 #include "communication/MQTT.h"
 #include "communication/MQTTTopic.h"
 #include "communication/communication.h"
+#include "communication/messages.h"
 #include "core/context.h"
+#include "sensors/sensorRegistry.h"
 #include "utils/logging.h"
 #include <ArduinoJson.h>
 
 namespace Core2Client {
 IdleState::IdleState() : m_heartbeatExecutor(30000, [this] { heartbeat(); }) {
-    MQTT::subscribe(MQTTTopic::create("op", "validateConfiguration"));
-    MQTT::subscribe(MQTTTopic::create("op", "start"));
+    MQTT::subscribe(MQTTTopic::create(MQTTCategories::OPERATION, MQTTTopics::VALIDATECONFIGURATION));
+    MQTT::subscribe(MQTTTopic::create(MQTTCategories::OPERATION, MQTTTopics::START));
 }
 
 void IdleState::enter(Context& ctx) {}
@@ -22,13 +24,45 @@ void IdleState::loop(Context& ctx) {
 
 void IdleState::exit(Context& ctx) {}
 void IdleState::draw(Interface& ctx) {}
-void IdleState::onMQTTMessage(Context& ctx, const MQTTTopic& topic, const StaticJsonDocument<MAX_JSON_SIZE>& json) {
+
+void ConfigureUnits(Messages::DeviceConfiguration& config) {
+    for (auto& unit : SensorRegistry::getConnectedUnits()) {
+
+        // Get the config for this unit
+        auto unitConfigIt =
+            std::find_if(config.configurationSettings.begin(), config.configurationSettings.end(),
+                         [&](const Messages::UnitConfiguration& uc) {
+                             return uc.moduleName == unit->getModel() && uc.manufacturer == unit->getManufacturer();
+                         });
+
+        if (unitConfigIt == config.configurationSettings.end()) {
+            continue; // No matching config — skip this unit
+        }
+
+        auto& unitConfiguration = *unitConfigIt;
+        Messages::Sensor& sensor = unitConfiguration.sensors[0]; // For now we only have one sensor per unit called "main"
+
+        // Iterate over the unit's properties
+        for (auto& property : unit->getConfiguration()) {
+            Messages::Measurement* measurement = findMeasurementByType(sensor, property.type);
+
+            if (measurement) {
+                //Any other properties that we want to configure should be added here
+                property.isActive = measurement->active;
+            }
+        }
+    }
+}
+
+void IdleState::onMQTTMessage(Context& ctx, const MQTTTopic& topic, StaticJsonDocument<MAX_JSON_SIZE>& json) {
     if (topic.doesStrippedTopicMatch("validateConfiguration")) {
         LOGLN("[State] Validate configuration command received");
+        Messages::DeviceConfiguration config = Messages::parseDeviceConfiguration(json);
+        ConfigureUnits(config);
 
         ctx.changeState(StateType::CONFIG_TEST);
     } else if (topic.doesStrippedTopicMatch("start")) {
-        if (ctx.m_configValidated) {
+        if (START_WITHOUT_VALIDATION || ctx.m_configValidated) {
             LOGLN("[State] Start command received");
             ctx.changeState(StateType::MEASURING);
         } else {

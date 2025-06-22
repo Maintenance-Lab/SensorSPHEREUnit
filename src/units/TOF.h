@@ -8,7 +8,7 @@
 
 namespace Core2Client {
 
-// TOF VL53L0X (0 - 2000cm)
+// TOF VL53L0X 
 class TOF : public Unit {
   public:
     const String getManufacturer() const override { return "M5Stack"; }
@@ -32,6 +32,12 @@ class TOF : public Unit {
         lox.startContinuous();
         return true;
     }
+
+    virtual const std::vector<Property>& getProperties() const override {
+        static const std::vector<Property> properties = {{"distance", "m", "±3%", 0.3f, 2.0f}};
+        return properties;
+    }
+
 
   private:
     VL53L0X lox = VL53L0X();

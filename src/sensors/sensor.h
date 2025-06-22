@@ -1,6 +1,8 @@
 #pragma once
 
 #include <Arduino.h>
+#include <vector>
+#include "configuration/property.h"
 
 namespace Core2Client {
 class Unit;

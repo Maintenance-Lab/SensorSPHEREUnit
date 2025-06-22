@@ -20,26 +20,34 @@ void Communication::initialize() {
 }
 
 void Communication::handshake() {
-    StaticJsonDocument<512> doc;
+    JsonDocument doc;
     doc["mac"] = MQTT::getMACAddress();
     doc["firmware"] = FIRMWARE_VERSION;
     doc["manufacturer"] = "M5Stack";
     doc["model"] = "Core2";
     doc["batteryLevel"] = getBatteryPercentage();
 
-    JsonArray sensors = doc.createNestedArray("sensorModules");
-
+    JsonArray sensorModules = doc.createNestedArray("sensorModules");
     for (auto& unit : SensorRegistry::getConnectedUnits()) {
-        JsonObject sensor = sensors.createNestedObject();
-        sensor["manufacturer"] = unit->getManufacturer();
-        sensor["model"] = unit->getModel();
-        sensor["channel"] = "0";
-        JsonArray properties = sensor.createNestedArray("properties");
-        properties.add("temperature");
-        properties.add("humidity");
+        JsonObject moduleObj = sensorModules.createNestedObject();
+        moduleObj["manufacturer"] = unit->getManufacturer();
+        moduleObj["moduleName"] = unit->getModel();
+        JsonArray sensorsArray = moduleObj.createNestedArray("sensors");
+        JsonObject sensorObj = sensorsArray.createNestedObject();
+        sensorObj["sensorType"] = "main"; // We currently don't support multiple sensor types per unit
+        JsonArray measurementsArray = sensorObj.createNestedArray("measurements");
+        for (const auto& measurement : unit->getProperties()) {
+            JsonObject measObj = measurementsArray.createNestedObject();
+            measObj["type"] = measurement.type;
+            measObj["unit"] = measurement.unit;
+            measObj["accuracy"] = measurement.accuracy;
+            measObj["minValue"] = measurement.minValue;
+            measObj["maxValue"] = measurement.maxValue;
+            measObj["isActive"] = measurement.isActive;
+        }
     }
 
-    static char buffer[512];
+    static char buffer[2048];
     size_t n = serializeJson(doc, buffer);
     buffer[511] = '\0';
     String s = String(buffer);

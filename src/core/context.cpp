@@ -62,7 +62,7 @@ void Context::changeState(StateType stateType) {
     m_interface.redraw();
 }
 
-void Context::onMessageReceived(const MQTTTopic& topic, const StaticJsonDocument<MAX_JSON_SIZE>& json) {
+void Context::onMessageReceived(const MQTTTopic& topic, StaticJsonDocument<MAX_JSON_SIZE>& json) {
     m_currentState->onMQTTMessage(*this, topic, json);
 }
 } // namespace Core2Client
