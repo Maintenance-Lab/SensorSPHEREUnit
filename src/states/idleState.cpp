@@ -10,11 +10,14 @@
 
 namespace Core2Client {
 IdleState::IdleState() : m_heartbeatExecutor(30000, [this] { heartbeat(); }) {
-    MQTT::subscribe(MQTTTopic::create(MQTTCategories::OPERATION, MQTTTopics::VALIDATECONFIGURATION));
-    MQTT::subscribe(MQTTTopic::create(MQTTCategories::OPERATION, MQTTTopics::START));
+    m_validateConfigTopic = MQTTTopic::create(MQTTCategories::OPERATION, MQTTTopics::VALIDATECONFIGURATION);
+    m_startTopic = MQTTTopic::create(MQTTCategories::OPERATION, MQTTTopics::START);
 }
 
-void IdleState::enter(Context& ctx) {}
+void IdleState::enter(Context& ctx) {
+    MQTT::subscribe(m_validateConfigTopic);
+    MQTT::subscribe(m_startTopic);
+}
 
 void IdleState::loop(Context& ctx) {
     m_heartbeatExecutor.update();
@@ -22,7 +25,11 @@ void IdleState::loop(Context& ctx) {
     // ctx.changeState(StateType::AWAIT_HELLO_ACK);
 }
 
-void IdleState::exit(Context& ctx) {}
+void IdleState::exit(Context& ctx) {
+    MQTT::unsubscribe(m_validateConfigTopic);
+    MQTT::unsubscribe(m_startTopic);
+}
+
 void IdleState::draw(Interface& ctx) {}
 
 void ConfigureUnits(Messages::DeviceConfiguration& config) {
@@ -40,14 +47,15 @@ void ConfigureUnits(Messages::DeviceConfiguration& config) {
         }
 
         auto& unitConfiguration = *unitConfigIt;
-        Messages::Sensor& sensor = unitConfiguration.sensors[0]; // For now we only have one sensor per unit called "main"
+        Messages::Sensor& sensor =
+            unitConfiguration.sensors[0]; // For now we only have one sensor per unit called "main"
 
         // Iterate over the unit's properties
         for (auto& property : unit->getConfiguration()) {
             Messages::Measurement* measurement = findMeasurementByType(sensor, property.type);
 
             if (measurement) {
-                //Any other properties that we want to configure should be added here
+                // Any other properties that we want to configure should be added here
                 property.isActive = measurement->active;
             }
         }
@@ -55,13 +63,13 @@ void ConfigureUnits(Messages::DeviceConfiguration& config) {
 }
 
 void IdleState::onMQTTMessage(Context& ctx, const MQTTTopic& topic, StaticJsonDocument<MAX_JSON_SIZE>& json) {
-    if (topic.doesStrippedTopicMatch("validateConfiguration")) {
+    if (topic.doesStrippedTopicMatch(MQTTTopics::VALIDATECONFIGURATION)) {
         LOGLN("[State] Validate configuration command received");
         Messages::DeviceConfiguration config = Messages::parseDeviceConfiguration(json);
         ConfigureUnits(config);
 
         ctx.changeState(StateType::CONFIG_TEST);
-    } else if (topic.doesStrippedTopicMatch("start")) {
+    } else if (topic.doesStrippedTopicMatch(MQTTTopics::START)) {
         if (START_WITHOUT_VALIDATION || ctx.m_configValidated) {
             LOGLN("[State] Start command received");
             ctx.changeState(StateType::MEASURING);

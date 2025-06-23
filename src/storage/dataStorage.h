@@ -13,6 +13,7 @@ constexpr uint32_t STORAGE_BATCH_DOCUMENT_SIZE = 8196;
 class DataStorage {
   public:
     static void Initialize(uint32_t maxBatchSize, uint32_t publishInterval, DataStorageType storageType);
+    static void enableDryRun(bool enable);
     static void update();
     static JsonObject getNewMeasurementObject();
     static const String& getFileName() { return s_localStorageFilePath; }
@@ -34,5 +35,6 @@ class DataStorage {
     static void resetBatch();
 
     static void writeMessageSD(const String& data);
+    static bool s_dryRun; // If true, don't actually send the data over MQTT, just log the data
 };
 } // namespace Core2Client

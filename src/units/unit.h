@@ -30,7 +30,7 @@ class Unit {
         }
     }
 
-  private:
+  protected:
     // We used to have a vector of sensor objects, but this just makes things more complicated
     // we access sensors through the unit directly.
     // std::vector<std::unique_ptr<Sensor>> m_sensors;

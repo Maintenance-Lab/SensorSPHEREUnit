@@ -34,7 +34,7 @@ void onWifiConnected(WiFiEvent_t event, WiFiEventInfo_t info) {
     LOGLN(mqtt_server_ip);
 
     s_pubSubClient.setServer(mqtt_server_ip.c_str(), mqtt_port);
-    s_pubSubClient.setBufferSize(512);
+    s_pubSubClient.setBufferSize(1024);
 
     s_dataTopic += "data/" + MQTT::getMACAddress();
     s_opTopic += "op/" + MQTT::getMACAddress();

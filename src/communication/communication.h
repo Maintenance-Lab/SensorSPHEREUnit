@@ -1,9 +1,8 @@
 #pragma once
 namespace Core2Client {
 class Communication {
-    private:
-    public:
-
+  private:
+  public:
     /**
      * Initializes the handshake and hearbeat topic
      */
@@ -24,6 +23,10 @@ class Communication {
      */
     static void heartbeat();
 
+    /**
+     * Sends the result of the configuration validation to the gateway.
+     */
+    static void validateConfigurationResult(unsigned long sampleRate, unsigned long runtimeSeconds);
 
 }; // class Communication
 } // namespace Core2Client

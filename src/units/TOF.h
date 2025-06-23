@@ -1,20 +1,24 @@
 #pragma once
-#include "unit.h"
 #include "VL53L0X.h"
-#include "utils/constants.h"
-#include <utils/logging.h>
 #include "storage/dataStorage.h"
+#include "unit.h"
+#include "utils/constants.h"
 #include <ArduinoJson.h>
+#include <utils/logging.h>
 
 namespace Core2Client {
 
-// TOF VL53L0X 
+// TOF VL53L0X
 class TOF : public Unit {
   public:
     const String getManufacturer() const override { return "M5Stack"; }
     const String getModel() const override { return "Ultrasonic"; }
 
     virtual void gatherData() override {
+        if (!m_configuration[0].isActive) {
+            return;
+        }
+
         if ((millis() - lastMeasurementStart) > timeout) { // Just in case we're looping faster than the sensor
             JsonObject measurement = DataStorage::getNewMeasurementObject();
             measurement["sensor"] = getModel();
@@ -37,7 +41,6 @@ class TOF : public Unit {
         static const std::vector<Property> properties = {{"distance", "m", "±3%", 0.3f, 2.0f}};
         return properties;
     }
-
 
   private:
     VL53L0X lox = VL53L0X();

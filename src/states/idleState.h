@@ -1,6 +1,7 @@
 #pragma once
 #include "state.h"
 #include "utils/periodicExecutor.h"
+#include "communication/MQTTTopic.h"
 
 namespace Core2Client {
 constexpr uint32_t heartbeatInterval = 10000; // 10 seconds
@@ -22,5 +23,7 @@ class IdleState : public State {
 
   private:
     PeriodicExecutor m_heartbeatExecutor;
+    MQTTTopic m_validateConfigTopic;
+    MQTTTopic m_startTopic;
 };
 } // namespace Core2Client

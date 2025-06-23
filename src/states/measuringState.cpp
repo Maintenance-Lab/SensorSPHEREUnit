@@ -6,19 +6,18 @@
 #include "storage/dataStorage.h"
 #include "utils/logging.h"
 
-
 namespace Core2Client {
-MeasuringState::MeasuringState() {}
+MeasuringState::MeasuringState() { m_stopTopic = MQTTTopic::create(MQTTCategories::OPERATION, MQTTTopics::STOP); }
 
-void MeasuringState::enter(Context& ctx) { MQTT::subscribe(MQTTTopic::create("op", "stop")); }
+void MeasuringState::enter(Context& ctx) { MQTT::subscribe(m_stopTopic); }
 
 void MeasuringState::loop(Context& ctx) { SensorRegistry::gatherDataLoop(); }
 
-void MeasuringState::exit(Context& ctx) { MQTT::unsubscribe(MQTTTopic::create("op", "stop")); }
+void MeasuringState::exit(Context& ctx) { MQTT::unsubscribe(m_stopTopic); }
 
 void MeasuringState::draw(Interface& ctx) {}
 void MeasuringState::onMQTTMessage(Context& ctx, const MQTTTopic& topic, StaticJsonDocument<MAX_JSON_SIZE>& json) {
-    if (topic.doesStrippedTopicMatch("stop")) {
+    if (topic.doesStrippedTopicMatch(MQTTTopics::STOP)) {
         LOGLN("[State] Stop command received");
         ctx.changeState(StateType::IDLE);
     }

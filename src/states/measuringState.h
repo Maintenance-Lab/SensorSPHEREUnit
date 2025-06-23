@@ -1,5 +1,6 @@
 #pragma once
 #include "state.h"
+#include "communication/MQTTTopic.h"
 
 namespace Core2Client {
 class MeasuringState : public State {
@@ -12,7 +13,10 @@ class MeasuringState : public State {
     void exit(Context& ctx) override;
     void draw(Interface& interface) override;
     void onMQTTMessage(Context& ctx, const MQTTTopic& topic, StaticJsonDocument<MAX_JSON_SIZE>& json) override;
-    
+
     DEFINE_STATE_NAME(MeasuringState);
+
+  private:
+    MQTTTopic m_stopTopic;
 };
 } // namespace Core2Client

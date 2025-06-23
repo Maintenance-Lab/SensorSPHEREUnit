@@ -11,12 +11,15 @@
 
 namespace Core2Client {
 static MQTTTopic s_handshakeTopic;
+static MQTTTopic s_validateConfigurationResultTopic;
 static MQTTTopic s_heartbeatTopic;
 static bool announced = false;
 
 void Communication::initialize() {
-    s_handshakeTopic = MQTTTopic::create("op", "handshake/hello");
-    s_heartbeatTopic = MQTTTopic::create("op", "heartbeat");
+    s_handshakeTopic = MQTTTopic::create(MQTTCategories::OPERATION, MQTTTopics::HANDSHAKEHELLO);
+    s_heartbeatTopic = MQTTTopic::create(MQTTCategories::OPERATION, MQTTTopics::HEARTBEAT);
+    s_validateConfigurationResultTopic =
+        MQTTTopic::create(MQTTCategories::OPERATION, MQTTTopics::VALIDATECONFIGURATIONRESULT);
 }
 
 void Communication::handshake() {
@@ -49,11 +52,26 @@ void Communication::handshake() {
 
     static char buffer[2048];
     size_t n = serializeJson(doc, buffer);
-    buffer[511] = '\0';
+    buffer[2047] = '\0';
     String s = String(buffer);
 
     MQTT::writeMessage(s_handshakeTopic, s.c_str());
     announced = true;
+}
+
+void Communication::validateConfigurationResult(unsigned long sampleRate, unsigned long runtimeSeconds) {
+    JsonDocument doc;
+
+    doc["mac"] = MQTT::getMACAddress();
+    doc["sampleRate"] = sampleRate;
+    doc["runtimeSeconds"] = runtimeSeconds;
+
+    static char buffer[512];
+    size_t n = serializeJson(doc, buffer);
+    buffer[511] = '\0'; // Ensure null-termination in case of overflow
+    String s = String(buffer);
+
+    MQTT::writeMessage(s_validateConfigurationResultTopic, s.c_str());
 }
 
 void Communication::heartbeat() {

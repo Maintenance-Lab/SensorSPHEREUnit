@@ -1,16 +1,16 @@
 #include "storage/dataStorage.h"
-#include "utils/logging.h"
 #include "communication/MQTTTopic.h"
+#include "utils/logging.h"
 
 namespace Core2Client {
 DataStorageType DataStorage::s_storageType = DataStorageType::MQTT_STORAGE;
 String DataStorage::s_localStorageFilePath = "";
-
 size_t DataStorage::s_maxBatchSize = 0;
 size_t DataStorage::s_currentBatchSize = 0;
 uint64_t DataStorage::s_lastPublishTime = 0;
 uint32_t DataStorage::s_publishInterval = 0;
 MQTTTopic DataStorage::s_topic;
+bool DataStorage::s_dryRun = false;
 
 StaticJsonDocument<STORAGE_BATCH_DOCUMENT_SIZE> DataStorage::s_batchDoc;
 JsonArray DataStorage::s_batchArray;
@@ -31,8 +31,15 @@ void DataStorage::Initialize(uint32_t maxBatchSize, uint32_t publishInterval, Da
     }
 }
 
+void DataStorage::enableDryRun(bool enable) { s_dryRun = enable; }
+
 // Get a new measurement json object to write a measurement to
 JsonObject DataStorage::getNewMeasurementObject() {
+    if (s_dryRun) {
+        static StaticJsonDocument<64> dummyDoc;
+        dummyDoc.clear();
+        return dummyDoc.to<JsonObject>();
+    }
     if (s_currentBatchSize >= s_maxBatchSize) {
         publishBatch();
     }
@@ -72,6 +79,12 @@ void DataStorage::resetBatch() {
 }
 
 void DataStorage::storeData(const String& data) {
+    if (s_dryRun) {
+        LOG("Storing data (DRY RUN): ");
+        LOGLN(data);
+        return;
+    }
+
     switch (s_storageType) {
     case DataStorageType::LOCAL_STORAGE:
         writeMessageSD(data);

@@ -9,6 +9,16 @@
 namespace Core2Client {
 class IMU_int : public Unit {
   public:
+    enum MeasurementIndex {
+        ACC_X = 0,
+        ACC_Y = 1,
+        ACC_Z = 2,
+        GYRO_X = 3,
+        GYRO_Y = 4,
+        GYRO_Z = 5,
+        TEMP = 6,
+    };
+
     IMU_int() : m_imu(I2C_MPU6886_DEFAULT_ADDRESS, Wire1) {}
 
     const String getManufacturer() const override { return "M5Stack"; }
@@ -18,21 +28,35 @@ class IMU_int : public Unit {
         float accX, accY, accZ;
         float gyroX, gyroY, gyroZ;
         float temp;
-        m_imu.getAccel(&accX, &accY, &accZ);
-        m_imu.getGyro(&gyroX, &gyroY, &gyroZ);
-        m_imu.getTemp(&temp);
+
+        if (m_configuration[ACC_X].isActive || m_configuration[ACC_Y].isActive || m_configuration[ACC_Z].isActive) {
+            m_imu.getAccel(&accX, &accY, &accZ);
+        }
+        if (m_configuration[GYRO_X].isActive || m_configuration[GYRO_Y].isActive || m_configuration[GYRO_Z].isActive) {
+            m_imu.getGyro(&gyroX, &gyroY, &gyroZ);
+        }
+        if (m_configuration[TEMP].isActive) {
+            m_imu.getTemp(&temp);
+        }
 
         JsonObject measurement = DataStorage::getNewMeasurementObject();
         measurement["sensor"] = getModel();
         JsonObject d = measurement.createNestedObject("d");
         d["t"] = millis();
-        d["aX"] = accX;
-        d["aY"] = accY;
-        d["aZ"] = accZ;
-        d["gX"] = gyroX;
-        d["gY"] = gyroY;
-        d["gZ"] = gyroZ;
-        d["tmp"] = temp;
+        if (m_configuration[ACC_X].isActive)
+            d["aX"] = accX;
+        if (m_configuration[ACC_Y].isActive)
+            d["aY"] = accY;
+        if (m_configuration[ACC_Z].isActive)
+            d["aZ"] = accZ;
+        if (m_configuration[GYRO_X].isActive)
+            d["gX"] = gyroX;
+        if (m_configuration[GYRO_Y].isActive)
+            d["gY"] = gyroY;
+        if (m_configuration[GYRO_Z].isActive)
+            d["gZ"] = gyroZ;
+        if (m_configuration[TEMP].isActive)
+            d["tmp"] = temp;
     }
     virtual bool testSensorConnection() override { return m_imu.begin() != -1; }
 
