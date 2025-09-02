@@ -23,8 +23,8 @@ void ConfigTestState::loop(Context& ctx) {
     SensorRegistry::gatherDataLoop();
     m_iterations++;
 
-    if (now - m_startTime >= CONFIGURATION_VALIDATION_DURATION) {
-        Communication::validateConfigurationResult(m_iterations, CONFIGURATION_VALIDATION_DURATION / 1000);
+    if (!ctx.m_configValidated && now - m_startTime >= CONFIGURATION_VALIDATION_DURATION) {
+        Communication::validateConfigurationResult((float)m_iterations / CONFIGURATION_VALIDATION_DURATION / 1000);
 
         ctx.m_configValidated = true;
         ctx.changeState(StateType::IDLE);

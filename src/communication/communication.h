@@ -26,7 +26,7 @@ class Communication {
     /**
      * Sends the result of the configuration validation to the gateway.
      */
-    static void validateConfigurationResult(unsigned long sampleRate, unsigned long runtimeSeconds);
+    static void validateConfigurationResult(unsigned long sampleRate);
 
 }; // class Communication
 } // namespace Core2Client
