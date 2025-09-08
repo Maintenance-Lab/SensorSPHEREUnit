@@ -59,12 +59,11 @@ void Communication::handshake() {
     announced = true;
 }
 
-void Communication::validateConfigurationResult(unsigned long sampleRate, unsigned long runtimeSeconds) {
+void Communication::validateConfigurationResult(unsigned long sampleRate) {
     JsonDocument doc;
 
     doc["mac"] = MQTT::getMACAddress();
     doc["sampleRate"] = sampleRate;
-    doc["runtimeSeconds"] = runtimeSeconds;
 
     static char buffer[512];
     size_t n = serializeJson(doc, buffer);
@@ -74,22 +73,24 @@ void Communication::validateConfigurationResult(unsigned long sampleRate, unsign
     MQTT::writeMessage(s_validateConfigurationResultTopic, s.c_str());
 }
 
+static StaticJsonDocument<384> s_doc;
+static char s_payload[384];
 void Communication::heartbeat() {
-    StaticJsonDocument<512> doc;
-    doc["mac"] = MQTT::getMACAddress();
-    doc["firmware"] = FIRMWARE_VERSION;
-    doc["uptime"] = millis() / 1000;
-    doc["batteryLevel"] = getBatteryPercentage();
-    doc["chargingStatus"] = M5.Axp.isCharging();
-    doc["ipAddress"] = WiFi.localIP().toString();
-    doc["mqttStatus"] = ConnectionStatusToString(MQTT::getConnectionStatus());
-    doc["status"] = "OK"; // OK/WARNING/ERROR/CRITICAL/UNKNOWN
+    s_doc.clear();  
 
-    static char buffer[512];
-    size_t n = serializeJson(doc, buffer);
-    buffer[511] = '\0'; // Ensure null-termination in case of overflow
-    String s = String(buffer);
+    const uint32_t uptimeSec = (uint32_t)(millis() / 1000UL);   
+    
+    s_doc["mac"]            = MQTT::getMACAddress();   
+    s_doc["firmware"]       = FIRMWARE_VERSION;     
+    s_doc["uptime"]         = uptimeSec;
+    s_doc["batteryLevel"]   = (uint8_t)getBatteryPercentage();
+    s_doc["chargingStatus"] = (bool)M5.Axp.isCharging();
+    s_doc["ipAddress"]      = WiFi.localIP();         
+    s_doc["status"]         = "OK"; 
 
-    MQTT::writeMessage(s_heartbeatTopic, s.c_str());
+    const size_t n = serializeJson(s_doc, s_payload, sizeof(s_payload));
+    s_payload[min(n, sizeof(s_payload)-1)] = '\0';       // ensure termination  
+
+    MQTT::writeMessage(s_heartbeatTopic, s_payload);
 }
 } // namespace Core2Client
