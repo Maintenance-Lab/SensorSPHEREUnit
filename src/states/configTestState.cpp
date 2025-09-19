@@ -24,7 +24,7 @@ void ConfigTestState::loop(Context& ctx) {
     m_iterations++;
 
     if (!ctx.m_configValidated && now - m_startTime >= CONFIGURATION_VALIDATION_DURATION) {
-        Communication::validateConfigurationResult(m_iterations / CONFIGURATION_VALIDATION_DURATION / 1000);
+        Communication::validateConfigurationResult(m_iterations / (CONFIGURATION_VALIDATION_DURATION / 1000));
 
         ctx.m_configValidated = true;
         ctx.changeState(StateType::IDLE);
