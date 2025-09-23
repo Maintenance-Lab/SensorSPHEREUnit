@@ -115,7 +115,7 @@ void MQTT::loop() {
     s_pubSubClient.loop();
 }
 
-void MQTT::writeMessage(const MQTTTopic& topic, const String& message) {
+bool MQTT::writeMessage(const MQTTTopic& topic, const String& message) {
     LOG("Publishing message to topic: ");
     LOGLN(topic.getTopic().c_str());
 
@@ -129,6 +129,7 @@ void MQTT::writeMessage(const MQTTTopic& topic, const String& message) {
         LOG(F(", bufferSize="));
         LOGLN(s_pubSubClient.getBufferSize());
     }
+    return ok;
 }
 
 void MQTT::subscribe(const MQTTTopic& topic) {

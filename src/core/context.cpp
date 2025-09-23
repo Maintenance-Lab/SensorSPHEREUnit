@@ -24,7 +24,7 @@ void Context::setup() {
     MQTT::initialize();
     MQTT::registerCallback(std::bind(&Context::onMessageReceived, this, std::placeholders::_1, std::placeholders::_2));
 
-    DataStorage::Initialize(7, 1000, DataStorageType::MQTT_STORAGE);
+    DataStorage::Initialize(1000, DataStorageType::MQTT_STORAGE);
 
     m_states[StateType::CONFIG_WIFI] = new ConfigWifiState();
     m_states[StateType::HANDSHAKE] = new HandshakeState();

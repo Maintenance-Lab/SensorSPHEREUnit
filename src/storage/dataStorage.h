@@ -12,12 +12,12 @@ constexpr uint32_t STORAGE_BATCH_DOCUMENT_SIZE = 8196;
 
 class DataStorage {
   public:
-    static void Initialize(uint32_t maxBatchSize, uint32_t publishInterval, DataStorageType storageType);
+    static void Initialize(uint32_t publishInterval, DataStorageType storageType);
     static void enableDryRun(bool enable);
     static void update();
     static JsonObject getNewMeasurementObject();
     static const String& getFileName() { return s_localStorageFilePath; }
-    static void storeData(const String& data);
+    static bool storeData(const String& data);
 
   private:
     static DataStorageType s_storageType;

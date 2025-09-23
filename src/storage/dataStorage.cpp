@@ -5,7 +5,7 @@
 namespace Core2Client {
 DataStorageType DataStorage::s_storageType = DataStorageType::MQTT_STORAGE;
 String DataStorage::s_localStorageFilePath = "";
-size_t DataStorage::s_maxBatchSize = 0;
+size_t DataStorage::s_maxBatchSize = 12;
 size_t DataStorage::s_currentBatchSize = 0;
 uint64_t DataStorage::s_lastPublishTime = 0;
 uint32_t DataStorage::s_publishInterval = 0;
@@ -15,8 +15,7 @@ bool DataStorage::s_dryRun = false;
 StaticJsonDocument<STORAGE_BATCH_DOCUMENT_SIZE> DataStorage::s_batchDoc;
 JsonArray DataStorage::s_batchArray;
 
-void DataStorage::Initialize(uint32_t maxBatchSize, uint32_t publishInterval, DataStorageType storageType) {
-    s_maxBatchSize = maxBatchSize;
+void DataStorage::Initialize(uint32_t publishInterval, DataStorageType storageType) {
     s_publishInterval = publishInterval;
     s_storageType = storageType;
     s_topic = MQTTTopic::create("data", "sendBatch");
@@ -66,7 +65,13 @@ void DataStorage::publishBatch() {
     String output;
     serializeJson(s_batchDoc, output);
 
-    storeData(output);
+    if(!storeData(output)){
+        s_maxBatchSize -= 1;
+        if(s_maxBatchSize < 1) s_maxBatchSize = 1;
+        LOG("Failed to store data, reducing batch size to ");
+        LOG(s_maxBatchSize);
+        LOGLN();
+    }
 
     resetBatch();
 }
@@ -78,20 +83,19 @@ void DataStorage::resetBatch() {
     s_currentBatchSize = 0;
 }
 
-void DataStorage::storeData(const String& data) {
+bool DataStorage::storeData(const String& data) {
     if (s_dryRun) {
         LOG("Storing data (DRY RUN): ");
         LOGLN(data);
-        return;
+        return true;
     }
 
     switch (s_storageType) {
     case DataStorageType::LOCAL_STORAGE:
         writeMessageSD(data);
-        break;
+        return true;
     case DataStorageType::MQTT_STORAGE:
-        MQTT::writeMessage(s_topic, data);
-        break;
+        return MQTT::writeMessage(s_topic, data);
     }
 }
 
