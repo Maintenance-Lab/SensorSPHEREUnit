@@ -35,9 +35,14 @@ void HandshakeState::exit(Context& ctx) { MQTT::unsubscribe(m_handshakeAckTopic)
 
 void HandshakeState::draw(Interface& ctx) {}
 void HandshakeState::onMQTTMessage(Context& ctx, const MQTTTopic& topic, StaticJsonDocument<MAX_JSON_SIZE>& json) {
-    if (topic.doesStrippedTopicMatch(MQTTTopics::HANDSHAKEACK)) {
-        LOGLN("[State] Handshake ACK received");
-        ctx.changeState(StateType::IDLE);
+    if (topic.doesStrippedTopicMatch(MQTTTopics::HANDSHAKEACK) && json.containsKey("status")) {
+        const char* status = json["status"];
+        LOGLN("[State] Handshake ACK received with status: " + String(status));
+        if (strcmp(status, "idle") == 0) {
+            ctx.changeState(StateType::IDLE);
+        } else if (strcmp(status, "measuring") == 0) {
+            ctx.changeState(StateType::MEASURING);
+        }
     }
 }
 } // namespace Core2Client
