@@ -29,6 +29,7 @@ void Communication::handshake() {
     doc["manufacturer"] = "M5Stack";
     doc["model"] = "Core2";
     doc["batteryLevel"] = getBatteryPercentage();
+    doc["chargingStatus"] = String(M5.Axp.isCharging());
 
     JsonArray sensorModules = doc.createNestedArray("sensorModules");
     for (auto& unit : SensorRegistry::getConnectedUnits()) {
@@ -37,16 +38,18 @@ void Communication::handshake() {
         moduleObj["moduleName"] = unit->getModel();
         JsonArray sensorsArray = moduleObj.createNestedArray("sensors");
         JsonObject sensorObj = sensorsArray.createNestedObject();
+        // TODO FIND A BETTER NAME THEN MAIN ->
         sensorObj["sensorType"] = "main"; // We currently don't support multiple sensor types per unit
         JsonArray measurementsArray = sensorObj.createNestedArray("measurements");
         for (const auto& measurement : unit->getProperties()) {
             JsonObject measObj = measurementsArray.createNestedObject();
             measObj["type"] = measurement.type;
+            measObj["alias"] = measurement.alias;
             measObj["unit"] = measurement.unit;
             measObj["accuracy"] = measurement.accuracy;
-            measObj["minValue"] = measurement.minValue;
-            measObj["maxValue"] = measurement.maxValue;
-            measObj["isActive"] = measurement.isActive;
+            measObj["minRange"] = measurement.minValue;
+            measObj["maxRange"] = measurement.maxValue;
+            measObj["active"] = measurement.isActive;
         }
     }
 

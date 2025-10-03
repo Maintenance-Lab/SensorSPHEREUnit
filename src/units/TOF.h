@@ -21,10 +21,10 @@ class TOF : public Unit {
 
         if ((millis() - lastMeasurementStart) > timeout) { // Just in case we're looping faster than the sensor
             JsonObject measurement = DataStorage::getNewMeasurementObject();
-            measurement["sensor"] = getModel();
-            JsonObject d = measurement.createNestedObject("d");
-            d["t"] = millis();
-            d["mm"] = lox.readRangeContinuousMillimeters();
+            measurement["sensorType"] = getModel();
+            JsonObject ms = measurement.createNestedObject("measurements");
+            ms["t"] = millis();
+            ms["mm"] = lox.readRangeContinuousMillimeters();
         }
     }
 
@@ -38,7 +38,7 @@ class TOF : public Unit {
     }
 
     virtual const std::vector<Property>& getProperties() const override {
-        static const std::vector<Property> properties = {{"distance", "m", "±3%", 0.3f, 2.0f}};
+        static const std::vector<Property> properties = {{"distance", "d", "m", "±3%", 0.3f, 2.0f}};
         return properties;
     }
 

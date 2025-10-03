@@ -40,39 +40,39 @@ class IMU_ext : public Unit {
         }
 
         JsonObject measurement = DataStorage::getNewMeasurementObject();
-        measurement["sensor"] = getModel();
-        JsonObject d = measurement.createNestedObject("d");
-        d["t"] = millis();
+        measurement["sensorType"] = getModel();
+        JsonObject ms = measurement.createNestedObject("measurements");
+        ms["t"] = millis();
         if (m_configuration[ACC_X].isActive)
-            d["aX"] = accX;
+            ms["aX"] = accX;
         if (m_configuration[ACC_Y].isActive)
-            d["aY"] = accY;
+            ms["aY"] = accY;
         if (m_configuration[ACC_Z].isActive)
-            d["aZ"] = accZ;
+            ms["aZ"] = accZ;
         if (m_configuration[GYRO_X].isActive)
-            d["gX"] = gyroX;
+            ms["gX"] = gyroX;
         if (m_configuration[GYRO_Y].isActive)
-            d["gY"] = gyroY;
+            ms["gY"] = gyroY;
         if (m_configuration[GYRO_Z].isActive)
-            d["gZ"] = gyroZ;
+            ms["gZ"] = gyroZ;
         if (m_configuration[TEMP].isActive)
-            d["tmp"] = temp;
+            ms["tmp"] = temp;
     }
     virtual bool testSensorConnection() override { return m_imu.begin() != -1; }
 
     virtual const std::vector<Property>& getProperties() const override {
         static const std::vector<Property> properties = {// Accelerometer axes
-                                                         {"acceleration_x", "g", "±1%", -16.0f, 16.0f},
-                                                         {"acceleration_y", "g", "±1%", -16.0f, 16.0f},
-                                                         {"acceleration_z", "g", "±1%", -16.0f, 16.0f},
+                                                         {"acceleration_x", "aX", "g", "±1%", -16.0f, 16.0f},
+                                                         {"acceleration_y", "aY", "g", "±1%", -16.0f, 16.0f},
+                                                         {"acceleration_z", "aZ", "g", "±1%", -16.0f, 16.0f},
 
                                                          // Gyroscope axes
-                                                         {"gyroscope_x", "dps", "±1%", -2000.0f, 2000.0f},
-                                                         {"gyroscope_y", "dps", "±1%", -2000.0f, 2000.0f},
-                                                         {"gyroscope_z", "dps", "±1%", -2000.0f, 2000.0f},
+                                                         {"gyroscope_x", "gX", "dps", "±1%", -2000.0f, 2000.0f},
+                                                         {"gyroscope_y", "gY", "dps", "±1%", -2000.0f, 2000.0f},
+                                                         {"gyroscope_z", "gZ", "dps", "±1%", -2000.0f, 2000.0f},
 
                                                          // Temperature
-                                                         {"temperature", "°C", "±2.5%", -40.0f, 85.0f}};
+                                                         {"temperature", "temp", "°C", "±2.5%", -40.0f, 85.0f}};
         return properties;
     }
 

@@ -1,6 +1,7 @@
 #include "storage/dataStorage.h"
 #include "communication/MQTTTopic.h"
 #include "utils/logging.h"
+#include "communication/MQTT.h"
 
 namespace Core2Client {
 DataStorageType DataStorage::s_storageType = DataStorageType::MQTT_STORAGE;
@@ -79,7 +80,8 @@ void DataStorage::publishBatch() {
 void DataStorage::resetBatch() {
     s_batchDoc.clear();
     JsonObject root = s_batchDoc.to<JsonObject>();
-    s_batchArray = root.createNestedArray("batch");
+    root["mac"] = MQTT::getMACAddress();
+    s_batchArray = root.createNestedArray("data");
     s_currentBatchSize = 0;
 }
 
