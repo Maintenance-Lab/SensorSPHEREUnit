@@ -18,6 +18,7 @@
     &middot;
     <a href="https://github.com/Maintenance-Lab/SensorSPHEREPortal">Reference SensorSPHERE Portal</a>
   </p>
+
 </div>
 
 <details>
@@ -30,20 +31,17 @@
     <li>
       <a href="#getting-started">Getting Started</a>
       <ul>
-        <li><a href="#prerequisites">Prerequisites</a></li>
-        <li><a href="#installation">Installation</a></li>
-        <li><a href="#configuration">Configuration</a></li>
-        <li><a href="#running-the-project">Running the Project</a></li>
+        <li><a href="#Dependencies">Dependencies</a></li>
+        <li><a href="#installation">Installation, compilation and uploading</a></li>
+        <li><a href="#configuration">Running</a></li>
       </ul>
     </li>
-    <li><a href="#database-structure">Database Structure</a></li>
-    <li><a href="#tech-stack">Tech Stack</a></li>
     <li><a href="#future-features">Future Features</a></li>
     <li><a href="#license">License</a></li>
   </ol>
 </details>
 
-## About the Unit
+# About the Unit
 Welcome to the **SensorSPHEREUnit** repository, a core component of the SensorSPHERE project, which aims to improve how companies and students interact with real-time sensor data. The SensorSPHERE project facilitates seamless integration of microcontroller devices equipped with various sensors, enabling users to conduct experiments and access sensor data through a dedicated web environment.
 
 The SensorSPHEREUnit is responsible for the direct interaction with the hardware - specifically, M5Stack devices equipped with sensors. It uses MQTT for communication, allowing devices to connect to a broker and recieve data from and transmit data back to the server during experiments. This repository contains the source code necessary for setting up and managing the M5Stack devices, including firmware development using PlatformIO and C++.
@@ -54,23 +52,11 @@ To get a better overview of the complete system and how the SensorSPHERE Unit fi
 
 _Note: The current structure and features reflect an ongoing development process, and some components may not yet represent the final implementation._
 
+# Getting Started
+This section describes how to set up the project so it can be built and run successfully.
 
-### Installation
-Below are the steps to install and set up the SensorSPHERE Unit on a M5 Stack.
-
-1. Clone the repository
-   ```sh
-    git clone git@github.com:Maintenance-Lab/SensorSPHEREUnit.git
-   ```
-2. Install PlatformIO
-  To compile and upload the software to your microcontroller/Unit, PlatformIO is needed. Use the <a href="https://docs.platformio.org/en/latest/integration/ide/pioide.html"><strong>PlatformIo IDE VSCode Extension</strong></a>(our preffered version) or use <a href="https://docs.platformio.org/en/latest/core/index.html"><strong>PlatformIO Core</strong></a>.
-3. Lastly build and upload the code to the microcontroller
-
-<p align="right">(<a href="#readme-top">back to top</a>)</p>
-
-
-### Running the Project
-The library dependencies for which the project was last checked is:
+## Dependencies
+The library dependencies against which the project was last verified are:
 * I2C MPU6886 IMU @ 1.0.0
 * I2C AXP192 Power management @ 1.0.4
 * M5Core2 @ 0.1.9
@@ -92,42 +78,60 @@ The library dependencies for which the project was last checked is:
 * WebServer @ 2.0.0
 * DNSServer @ 2.0.0
 
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-## Usage
-To use the SensorSPHERE Unit, follow these steps:
-1. Build and upload the SensorSPHERE Unit software to the M5 Stack
-2. Turn on the M5 stack and make sure <a href="https://github.com/Maintenance-Lab/SensorSPHEREPortal">SensorSPHERE Portal</a> and <a href="https://github.com/Maintenance-Lab/SensorSPHEREGateway">SensorSPHERE Gateway</a> are running.
-3. On a separate device connect to the wifi hotspot hosted by the Unit. Once connected, the user is prompted to fill in the network name and password of the wifi that is hosted by the SensorSPHEREGateway. After doing this the Unit and Gateway will be connected.
-4. Send instructions to the Unit by starting a measurement session in the Portal.
+## Installation, compilation and uploading
+The following steps describe how to install the SensorSPHERE unit on an M5Stack Core 2 device. It is assumed that the repository has already been cloned and that an M5Stack Core 2 device is already connected via a COM port.
+
+1. Install PlatformIO (VS Code recommended), use the <a href="https://docs.platformio.org/en/latest/integration/ide/pioide.html"><strong>PlatformIO IDE VS Code extension</strong></a> (our preferred option) or <a href="https://docs.platformio.org/en/latest/core/index.html"><strong>PlatformIO Core</strong></a>.
+2. Install the required libraries. Ensure that all necessary libraries are installed as predefined in the `platformio.ini` file and as described in the dependencies section of this README. If any version conflicts occur, you may downgrade to the versions listed in the dependency list that were used during development.
+3. Upload the project to the device/microcontroller (in our case, the M5Stack Core 2) using the right arrow in PlatformIO(->).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-## Key Features
+## Running
+Once the previous steps have been successful, the unit can be used in the following way. Assuming you've already compiled and uploaded the code to the device.
 
-MQTT Protocol Support: Enables efficient messaging between M5Stack devices and the SensorSPHEREGateway.
-Flexible Sensor Integration: Designed to detect and work with various sensors, allowing for diverse experimental setups.
-Scheduled Experiment Execution: Devices can be configured to start experiments at predetermined times.
-Real-Time Data Transmission: Supports the sending of sensor data in real-time during experiments.
+1. Ensure that the <a href="https://github.com/Maintenance-Lab/SensorSPHEREGateway">SensorSPHERE Gateway</a> and the <a href="https://github.com/Maintenance-Lab/SensorSPHEREPortal">SensorSPHERE Portal</a> are running.
+2. Power on the physical device (in this case, an M5Stack Core 2).
+3. The device will show its mac address which will be used in the following step.
+4. Using a separate device (such as a smartphone), connect to the Wi-Fi hotspot hosted by the unit with its SSID being its own mac address.
+5. Once connected to the unit, a window will open, showing you possible networks to connect to in the nearby area. Select the gateway Wi-Fi network with the password you've configured on the Gateway itself. After completing this step, you've succesfully connected the Unit device to the gateway.
+6. The unit is now fully configured and operates automatically. You can leave the unit running and send instructions by starting a measurement session in the Portal.
+
+_Note: Once you've connected the Unit to the Gateway system, this will be saved for future uses. After configuration, the unit will automatically reconnect to the gateway and portal unless the unit is reset._
+
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
+# Key Features
 
-## Future Features
+- **MQTT protocol support**: Efficient messaging between Unit and Gateway systems.
+- **Custom protocol**: Ensures clear expectations through a custom MQTT-based protocol, tailor-made for a sensor system that gathers continuous data.
+- **Flexible sensor integration**: Supports a wide range of sensors, making it ideal for experimental setups that require a diverse sensor selection.
+- **Modular design**: Enables easy addition of new sensors for a future-proof architecture. The design structure is easy to maintain, as microcontroller logic and sensor module logic can be developed separately and plugged in whenever needed.
+- **Comprehensive configuration support**: Based on the configuration defined by the portal system, the Unit is responsible for applying and running the specified settings.
+With high customizability, the system can be fine-tuned to conserve valuable resources. For example, only the accelerometer of an IMU (Inertial Measurement Unit) can be enabled while excluding gyroscope and temperature data. This significantly reduces payload size and improves resource efficiency.
+- **Real-time data pipeline with phased responsibilities**: The Unit is solely responsible for sending data as efficiently as possible, while other systems handle data extraction, aggregation, and scheduling. A clear listen-and-command structure allows the system to operate in different phases, each designed to maximize resource efficiency.
+- **One-time setup with automatic startup**: Once configured, no further physical interaction with the Unit systems is required. All configurations and settings are managed centrally through the portal system. While manual startup sequences are typically time-intensive, this approach eliminates that overhead.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+# Future Features
 
 See the [open issues](https://github.com/Maintenance-Lab/SensorSPHEREUnit/issues) for a full list of proposed features (and known issues).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 
-## License
+# License
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 
 
-
-
+[Cplusplus]: https://img.shields.io/badge/c++-%2300599C.svg?style=for-the-badge&logo=c%2B%2B&logoColor=white
 [React.js]: https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB
 [React-url]: https://reactjs.org/
 [Next.js]: https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white
