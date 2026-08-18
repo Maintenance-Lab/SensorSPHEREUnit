@@ -53,9 +53,14 @@ void Communication::handshake() {
         }
     }
 
-    static char buffer[2048];
-    size_t n = serializeJson(doc, buffer);
-    buffer[2047] = '\0';
+    // A handshake payload smaller than this buffer would be silently truncated,
+    // which sends invalid JSON and breaks the portal/gateway consumers.
+    constexpr size_t HANDSHAKE_BUFFER_SIZE = 2048;
+    static char buffer[HANDSHAKE_BUFFER_SIZE];
+    const size_t n = serializeJson(doc, buffer, sizeof(buffer));
+    if (n >= sizeof(buffer) - 1) {
+        LOGLN("WARNING: handshake payload exceeds buffer, JSON was truncated");
+    }
     String s = String(buffer);
 
     MQTT::writeMessage(s_handshakeTopic, s.c_str());
@@ -69,8 +74,10 @@ void Communication::validateConfigurationResult(unsigned long sampleRate) {
     doc["sampleRate"] = sampleRate;
 
     static char buffer[512];
-    size_t n = serializeJson(doc, buffer);
-    buffer[511] = '\0'; // Ensure null-termination in case of overflow
+    size_t n = serializeJson(doc, buffer, sizeof(buffer)); // bounded: cannot overflow
+    if (n >= sizeof(buffer) - 1) {
+        LOGLN("WARNING: config result payload exceeds buffer, JSON was truncated");
+    }
     String s = String(buffer);
 
     MQTT::writeMessage(s_validateConfigurationResultTopic, s.c_str());
