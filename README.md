@@ -120,6 +120,34 @@ With high customizability, the system can be fine-tuned to conserve valuable res
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
+# Communication Protocol
+
+The Unit talks to the rest of the SensorSPHERE system over **MQTT** (port 1883). It connects to the broker running on the Gateway, using the gateway IP as the broker address and the hardcoded credentials `admin` / `coolrobot`. All topics use the device MAC address (e.g. `a0:4e:37:xx:xx:xx`).
+
+## Published topics
+
+| Topic | Payload | When |
+| ----- | ------- | ---- |
+| `op/<MAC>/handshake/hello` | `mac`, `firmware`, `manufacturer`, `model`, `batteryLevel`, `chargingStatus`, `sensorModules[]` (each with `manufacturer`, `moduleName`, `sensors[].measurements[]` incl. `type`, `alias`, `unit`, `accuracy`, `minRange`, `maxRange`, `active`) | On startup (handshake), retried on timeout |
+| `op/<MAC>/heartbeat` | `mac`, `firmware`, `uptime`, `batteryLevel`, `chargingStatus`, `ipAddress`, `status` | Every 30 seconds while idle |
+| `op/<MAC>/validateConfigurationResult` | `mac`, `sampleRate` | After the dry-run configuration test |
+| `data/<MAC>/sendBatch` | `{ "mac": ..., "data": [ measurement, ... ] }` | Measurement batches (max batch size 12) |
+
+## Subscribed topics
+
+| Topic | Payload | Effect |
+| ----- | ------- | ------ |
+| `op/<MAC>/handshake/ack` | `{ "status": "idle" \| "measuring" }` | Confirms the handshake and sets the starting state |
+| `op/<MAC>/validateConfiguration` | `{ "configurationSettings": [ ... ] }` | Applies the sensor configuration and runs a 5 second dry-run test, then reports the achieved sample rate |
+| `op/<MAC>/start` | `{ "sampleRate": ... }` | Starts measuring (only if configuration was validated) |
+| `op/<MAC>/stop` | — | Stops measuring and returns to idle |
+
+## States
+
+The firmware runs a small state machine: `Handshake` -> `Idle` -> `ConfigTest` -> `Measuring`, controlled by the messages above. After the one-time WiFi setup (via the unit's own access point), the unit reconnects to the Gateway automatically.
+
+<p align="right">(<a href="#readme-top">back to top</a>)</p>
+
 # Future Features
 
 See the [open issues](https://github.com/Maintenance-Lab/SensorSPHEREUnit/issues) for a full list of proposed features (and known issues).
