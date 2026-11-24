@@ -18,6 +18,7 @@ class ConfigWifiState : public State {
     void loop(Context& ctx) override;
     void exit(Context& ctx) override;
     void draw(Interface& interface) override;
+    bool isFullScreen() const override { return true; }
 
     DEFINE_STATE_NAME(ConfigWifiState);
 
@@ -28,6 +29,7 @@ class ConfigWifiState : public State {
     String m_apName = "";
     String m_apIP = "";
     bool m_continueToHandshake = false;
+    bool m_portalActive = false;
     bool m_configuredNetworkAvailable = false;
     unsigned long m_countdownStartTime = 0;
     unsigned long m_countdownTime = 5000;

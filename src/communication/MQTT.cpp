@@ -25,6 +25,7 @@ static std::vector<MQTT::MQTTCallback> s_callbacks;
 
 String MQTT::s_macAddress;
 ConnectionStatus MQTT::s_connectionStatus;
+bool MQTT::s_radioEnabled = false;
 PeriodicExecutor MQTT::s_updateConnectionExecutor(1000, MQTT::updateConnection);
 
 void onWifiConnected(WiFiEvent_t event, WiFiEventInfo_t info) {
@@ -43,8 +44,24 @@ void onWifiConnected(WiFiEvent_t event, WiFiEventInfo_t info) {
 void MQTT::initializeMacAddress() { s_macAddress = WiFi.macAddress().c_str(); }
 void MQTT::initialize() {
     WiFi.onEvent(onWifiConnected, WiFiEvent_t::ARDUINO_EVENT_WIFI_STA_GOT_IP);
+    // Note: the radio is NOT started here. It is only enabled when the online
+    // (SensorSPHERE) mode needs it, so Field/Demo modes run with WiFi off.
+}
+
+void MQTT::enableRadio() {
+    if (s_radioEnabled) return;
+    s_radioEnabled = true;
     WiFi.mode(WIFI_STA);
-    vTaskDelay(1000 / portTICK_RATE_MS);
+    // Connection happens asynchronously via the WiFi.onEvent callback registered in initialize()
+}
+
+void MQTT::disableRadio() {
+    if (!s_radioEnabled) return;
+    s_radioEnabled = false;
+    if (s_pubSubClient.connected()) s_pubSubClient.disconnect();
+    WiFi.disconnect(true);
+    WiFi.mode(WIFI_OFF);
+    s_connectionStatus = ConnectionStatus::DISCONNECTED;
 }
 
 void MQTT::callback(char* topic, byte* payload, unsigned int length) {
@@ -111,6 +128,7 @@ void MQTT::updateConnection() {
 }
 
 void MQTT::loop() {
+    if (!s_radioEnabled) return;
     s_updateConnectionExecutor.update();
     s_pubSubClient.loop();
 }

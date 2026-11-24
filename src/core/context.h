@@ -9,7 +9,7 @@ namespace Core2Client {
 class MQTTTopic;
 class State;
 
-enum class StateType { CONFIG_WIFI, HANDSHAKE, IDLE, CONFIG_TEST, MEASURING };
+enum class StateType { MODE_SELECT, CONFIG_WIFI, HANDSHAKE, IDLE, CONFIG_TEST, MEASURING, DEMO, FIELD_LOGGING, GRAPH, INFO };
 
 class Context {
   public:
@@ -20,9 +20,14 @@ class Context {
     void loop();
 
     void changeState(StateType newState);
+    void persistOnlineConfiguration();
+    void restoreOnlineConfiguration();
+    void setOnlineMeasurementActive(bool active);
+    bool shouldResumeOnlineMeasurement() const { return m_resumeOnlineMeasurement; }
 
     bool m_configValidated = false;
     bool m_measurementActive = false;
+    uint32_t m_sampleRateHz = 10;
 
     Interface& getInterface() { return m_interface; }
 
@@ -32,5 +37,6 @@ class Context {
     Interface m_interface;
     State* m_currentState;
     std::unordered_map<StateType, State*> m_states;
+    bool m_resumeOnlineMeasurement = false;
 };
 } // namespace Core2Client

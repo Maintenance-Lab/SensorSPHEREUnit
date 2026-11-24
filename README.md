@@ -95,6 +95,24 @@ The following steps describe how to install the SensorSPHERE unit on an M5Stack 
 ## Running
 Once the previous steps have been successful, the unit can be used in the following way. Assuming you've already compiled and uploaded the code to the device.
 
+At startup the Core2 presents three operating modes:
+
+| Touch option | Mode | Behavior |
+| ------ | ---- | -------- |
+| Online | SensorSPHERE | Uses the existing Wi-Fi, MQTT, Gateway, and Portal workflow. |
+| Demo | Demo | Discovers sensors, including the built-in microphone, and provides live values, a rolling 10-second graph, and a 3D tilt view without storing or publishing measurements. Use the on-screen view tabs plus Sensor, Pause, and Menu controls. |
+| Field | Field Logger | Measures without a network and saves sessions to the microSD card. Use the on-screen controls to select a rate, start or stop, and add markers. |
+
+The mode menu is shown after every boot. SensorSPHERE connection and idle screens provide a `C` button route back to the menu; reboot to leave the mode while an online measurement is controlled by the Portal.
+
+Field Logger requires a FAT32 microSD card. Tap the sensor name to select one detected sensor and tap the rate to choose 1, 5, 10, 20, 50, or 100 Hz. Each session is stored as `/dataN.txt` using newline-delimited JSON. The file starts with session metadata, contains JSON measurement batches and optional marker records, and ends with a session summary. Stop the session from the screen before removing the card so the final batch is flushed.
+
+The displayed sample rate is the requested acquisition rate for the selected sensor. Actual maximum throughput depends on the attached sensor and SD-card write latency.
+
+The built-in microphone reports estimated RMS and peak sound levels in dB SPL using 44.1 kHz audio and the SPM1423 nominal sensitivity of approximately `-26 dBFS at 94 dB SPL`. The result is useful for workshop comparisons, but it is unweighted and individual devices require calibration against a sound-level meter for measurement-grade accuracy. Its maximum field-logging rate is 20 Hz so each reading has a stable audio window.
+
+Online measurement state, sample rate, and enabled sensor channels are stored in ESP32 non-volatile storage. If the unit restarts unexpectedly during an online measurement, it bypasses the mode menu, reconnects, restores the configuration, and resumes measuring. A normal Portal stop command or manually returning to the mode menu clears this recovery state.
+
 1. Ensure that the <a href="https://github.com/Maintenance-Lab/SensorSPHEREGateway">SensorSPHERE Gateway</a> and the <a href="https://github.com/Maintenance-Lab/SensorSPHEREPortal">SensorSPHERE Portal</a> are running.
 2. Power on the physical device (in this case, an M5Stack Core 2).
 3. The device will show its mac address which will be used in the following step.

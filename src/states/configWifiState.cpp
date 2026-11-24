@@ -12,16 +12,21 @@ void ConfigWifiState::onConfigPortalStart(WiFiManager* myWiFiManager) {
 
     m_apName = myWiFiManager->getConfigPortalSSID();
     m_apIP = WiFi.softAPIP().toString();
+    m_portalActive = true;
+    if (m_ctx) m_ctx->getInterface().redraw();
 }
 
 void ConfigWifiState::onSaveConfig() {
     LOGLN("WiFi credentials saved");
     m_continueToHandshake = true;
     m_countdownStartTime = millis();
+    m_portalActive = false;
+    if (m_ctx) m_ctx->getInterface().redraw();
 }
 
 void ConfigWifiState::enter(Context& ctx) {
     m_ctx = &ctx;
+    m_portalActive = false;
     setupWiFiManager();
 }
 
@@ -48,10 +53,12 @@ void ConfigWifiState::setupWiFiManager() {
     m_wifiManager.setMenu(menu);
 
     LOGLN("Starting WiFiManager autoConnect");
-    m_continueToHandshake = m_configuredNetworkAvailable = m_wifiManager.getWiFiIsSaved();
-    m_wifiManager.autoConnect(apName.c_str(), m_localNetworkPassword.c_str());
+    m_configuredNetworkAvailable = m_wifiManager.getWiFiIsSaved();
+    m_continueToHandshake = false;
+    bool connected = m_wifiManager.autoConnect(apName.c_str(), m_localNetworkPassword.c_str());
 
-    if (m_continueToHandshake) {
+    if (connected || WiFi.status() == WL_CONNECTED) {
+        m_continueToHandshake = true;
         LOGLN("WiFi connected successfully");
         m_countdownStartTime = millis();
     } else {
@@ -60,45 +67,84 @@ void ConfigWifiState::setupWiFiManager() {
 }
 
 void ConfigWifiState::loop(Context& ctx) {
+    Event& event = M5.Buttons.event;
+    if ((event & E_RELEASE) && event.to.y >= 198 && event.to.x >= 170) {
+        ctx.setOnlineMeasurementActive(false);
+        ctx.changeState(StateType::MODE_SELECT);
+        return;
+    }
+
     if (m_continueToHandshake) {
         if ((millis() - m_countdownStartTime) >= m_countdownTime) {
             ctx.changeState(StateType::HANDSHAKE);
         }
     }
 
-    if (M5.BtnA.wasPressed()) {
+    if ((event & E_RELEASE) && event.to.y >= 198 && event.to.x < 150) {
         LOGLN("Resetting WiFi settings");
         m_wifiManager.resetSettings();
         ESP.restart();
     }
 
     m_wifiManager.process();
+    if (!m_continueToHandshake && WiFi.status() == WL_CONNECTED) {
+        m_continueToHandshake = true;
+        m_portalActive = false;
+        m_countdownStartTime = millis();
+        ctx.getInterface().redraw();
+    }
+    bool portalActive = m_wifiManager.getConfigPortalActive();
+    if (portalActive != m_portalActive) {
+        m_portalActive = portalActive;
+        ctx.getInterface().redraw();
+    }
 }
 
 void ConfigWifiState::draw(Interface& ctx) {
-    if (m_configuredNetworkAvailable) {
-        M5.Lcd.setCursor(0, 100);
-        M5.Lcd.printf("Configured network found:");
-        M5.Lcd.setCursor(0, 120);
-        M5.Lcd.printf(m_wifiManager.getWiFiSSID().c_str());
-    } else {
-        M5.Lcd.setCursor(0, 100);
-        M5.Lcd.printf("Configuration network");
-        M5.Lcd.setCursor(0, 120);
-        M5.Lcd.printf(" SSID: %s\n", m_apName.c_str());
-        M5.Lcd.printf(" Password: %s\n", m_localNetworkPassword.c_str());
-        M5.Lcd.printf(" Web portal: %s\n", m_apIP.c_str());
-        M5.Lcd.setCursor(0, 180);
-        M5.Lcd.printf("Status: %s", "WiFi Portal active");
-    }
+    (void)ctx;
+    uint16_t blue = M5.Lcd.color565(23, 104, 172);
+    uint16_t panel = M5.Lcd.color565(15, 32, 47);
+    M5.Lcd.fillScreen(TFT_BLACK);
+    ctx.drawHeader(blue, "Online");
+    ctx.drawFooter();
+    M5.Lcd.fillRoundRect(10, 42, 300, 151, 8, panel);
 
     if (m_continueToHandshake) {
-        M5.Lcd.setCursor(0, 200);
-        M5.Lcd.printf("Continuing in 5 seconds");
+        M5.Lcd.setTextColor(TFT_GREEN, panel);
+        M5.Lcd.setTextSize(2);
+        M5.Lcd.drawCentreString("NETWORK SAVED", 160, 65, 2);
+        M5.Lcd.setTextColor(TFT_WHITE, panel);
+        M5.Lcd.setTextSize(1);
+        M5.Lcd.drawCentreString(m_wifiManager.getWiFiSSID(), 160, 117, 2);
+        M5.Lcd.setTextColor(TFT_LIGHTGREY, panel);
+        M5.Lcd.drawCentreString("Connecting to the Gateway...", 160, 151, 2);
+    } else if (m_portalActive) {
+        M5.Lcd.setTextColor(TFT_CYAN, panel);
+        M5.Lcd.setTextSize(2);
+        M5.Lcd.drawCentreString("CONNECT YOUR PHONE", 160, 60, 2);
+        M5.Lcd.setTextColor(TFT_LIGHTGREY, panel);
+        M5.Lcd.setTextSize(1);
+        M5.Lcd.drawCentreString("1. Open Wi-Fi settings", 160, 103, 2);
+        M5.Lcd.setTextColor(TFT_WHITE, panel);
+        M5.Lcd.drawCentreString(m_apName, 160, 124, 2);
+        M5.Lcd.setTextColor(TFT_LIGHTGREY, panel);
+        M5.Lcd.drawCentreString("2. Join this open network", 160, 148, 2);
+        M5.Lcd.drawCentreString("3. Choose the Gateway Wi-Fi", 160, 168, 2);
+    } else {
+        M5.Lcd.setTextColor(TFT_YELLOW, panel);
+        M5.Lcd.setTextSize(2);
+        M5.Lcd.drawCentreString("STARTING WI-FI", 160, 72, 2);
+        M5.Lcd.setTextColor(TFT_LIGHTGREY, panel);
+        M5.Lcd.setTextSize(1);
+        M5.Lcd.drawCentreString("Preparing connection options...", 160, 130, 2);
     }
 
-    M5.Lcd.setCursor(5, 220);
-    M5.Lcd.printf("Reset WiFi");
+    M5.Lcd.fillRoundRect(8, 198, 136, 30, 6, M5.Lcd.color565(49, 55, 72));
+    M5.Lcd.fillRoundRect(176, 198, 136, 30, 6, M5.Lcd.color565(49, 55, 72));
+    M5.Lcd.setTextColor(TFT_WHITE, M5.Lcd.color565(49, 55, 72));
+    M5.Lcd.setTextSize(1);
+    M5.Lcd.drawCentreString("RESET WI-FI", 76, 207, 2);
+    M5.Lcd.drawCentreString("MODE MENU", 244, 207, 2);
 }
 
 void ConfigWifiState::exit(Context& ctx) {}

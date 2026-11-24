@@ -1,7 +1,7 @@
 #pragma once
 
 namespace Core2Client {
-#define FIRMWARE_VERSION "0.0.1"
+#define FIRMWARE_VERSION "V2.2026-11-19"
 #define ENABLE_DEBUG_LOGGING true // Enable debug logging for development and debugging purposes
 #define START_WITHOUT_VALIDATION true // Start measurements without requiring configuration validation
 #define MAX_JSON_SIZE 512 // Maximum size for JSON documents used in communication

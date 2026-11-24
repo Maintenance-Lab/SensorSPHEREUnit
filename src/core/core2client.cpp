@@ -1,6 +1,7 @@
 #include "core/core2client.h"
 #include "communication/MQTT.h"
 #include "context.h"
+#include "hardware/bottom2Led.h"
 #include "sensors/sensorManager.h"
 #include "sensors/sensorRegistry.h"
 #include "storage/dataStorage.h"
@@ -14,6 +15,8 @@ Context s_ctx;
 void Client::setup() {
     M5.begin(true, true, true, true, kMBusModeOutput, false);
     INITLOG();
+
+    Bottom2Led::initialize();
 
     MQTT::initializeMacAddress();
 

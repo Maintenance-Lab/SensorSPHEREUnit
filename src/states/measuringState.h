@@ -18,5 +18,8 @@ class MeasuringState : public State {
 
   private:
     MQTTTopic m_stopTopic;
+    uint32_t m_lastSample = 0;
+    uint32_t m_startedAt = 0;
+    uint32_t m_sampleRateHz = 10;
 };
 } // namespace Core2Client

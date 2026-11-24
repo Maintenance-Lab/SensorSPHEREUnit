@@ -29,7 +29,7 @@ void Communication::handshake() {
     doc["manufacturer"] = "M5Stack";
     doc["model"] = "Core2";
     doc["batteryLevel"] = getBatteryPercentage();
-    doc["chargingStatus"] = String(M5.Axp.isCharging());
+    doc["chargingStatus"] = (bool)M5.Axp.isCharging();
 
     JsonArray sensorModules = doc.createNestedArray("sensorModules");
     for (auto& unit : SensorRegistry::getConnectedUnits()) {
@@ -95,7 +95,7 @@ void Communication::heartbeat() {
     s_doc["uptime"]         = uptimeSec;
     s_doc["batteryLevel"]   = (uint8_t)getBatteryPercentage();
     s_doc["chargingStatus"] = (bool)M5.Axp.isCharging();
-    s_doc["ipAddress"]      = WiFi.localIP();         
+    s_doc["ipAddress"]      = WiFi.localIP().toString();         
     s_doc["status"]         = "OK"; 
 
     const size_t n = serializeJson(s_doc, s_payload, sizeof(s_payload));

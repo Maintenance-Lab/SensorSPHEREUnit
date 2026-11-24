@@ -1,0 +1,48 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "🚀 Start opencode crew",
+      "dependsOn": ["🛠 Build", "🧠 Plan", "🔍 Review", "🧪 Tests"],
+      "dependsOrder": "parallel",
+      "runOptions": { "runOn": "folderOpen" },
+      "problemMatcher": []
+    },
+    {
+      "label": "🛠 Build",
+      "type": "shell",
+      "command": "opencode -c --agent build",
+      "isBackground": true,
+      "problemMatcher": [],
+      "icon": { "id": "tools", "color": "terminal.ansiGreen" },
+      "presentation": { "panel": "dedicated", "group": "opencode", "focus": true }
+    },
+    {
+      "label": "🧠 Plan",
+      "type": "shell",
+      "command": "opencode -c --agent plan",
+      "isBackground": true,
+      "problemMatcher": [],
+      "icon": { "id": "lightbulb", "color": "terminal.ansiYellow" },
+      "presentation": { "panel": "dedicated", "group": "opencode" }
+    },
+    {
+      "label": "🔍 Review",
+      "type": "shell",
+      "command": "opencode -c --agent plan -m anthropic/claude-sonnet-5-5",
+      "isBackground": true,
+      "problemMatcher": [],
+      "icon": { "id": "eye", "color": "terminal.ansiMagenta" },
+      "presentation": { "panel": "dedicated", "group": "opencode" }
+    },
+    {
+      "label": "🧪 Tests",
+      "type": "shell",
+      "command": "opencode -c --agent build --prompt \"You are the testing assistant. Wait for my instructions.\"",
+      "isBackground": true,
+      "problemMatcher": [],
+      "icon": { "id": "beaker", "color": "terminal.ansiCyan" },
+      "presentation": { "panel": "dedicated", "group": "opencode" }
+    }
+  ]
+}

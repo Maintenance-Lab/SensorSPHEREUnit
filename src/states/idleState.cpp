@@ -22,6 +22,8 @@ void IdleState::enter(Context& ctx) {
 void IdleState::loop(Context& ctx) {
     m_heartbeatExecutor.update();
 
+    if (M5.BtnC.wasPressed()) ctx.changeState(StateType::MODE_SELECT);
+
     // ctx.changeState(StateType::AWAIT_HELLO_ACK);
 }
 
@@ -30,7 +32,18 @@ void IdleState::exit(Context& ctx) {
     MQTT::unsubscribe(m_startTopic);
 }
 
-void IdleState::draw(Interface& ctx) {}
+void IdleState::draw(Interface& ctx) {
+    M5.Lcd.fillRoundRect(12, 92, 296, 91, 8, M5.Lcd.color565(16, 38, 54));
+    M5.Lcd.setTextColor(TFT_GREEN);
+    M5.Lcd.setTextSize(2);
+    M5.Lcd.drawCentreString("ONLINE + READY", 160, 108, 2);
+    M5.Lcd.setTextColor(TFT_LIGHTGREY);
+    M5.Lcd.setTextSize(1);
+    M5.Lcd.drawCentreString("Waiting for a Portal measurement", 160, 143, 2);
+    M5.Lcd.fillRoundRect(216, 207, 96, 29, 6, M5.Lcd.color565(49, 55, 72));
+    M5.Lcd.setTextColor(TFT_WHITE, M5.Lcd.color565(49, 55, 72));
+    M5.Lcd.drawCentreString("C  MENU", 264, 216, 2);
+}
 
 void ConfigureUnits(Messages::DeviceConfiguration& config) {
     for (auto& unit : SensorRegistry::getConnectedUnits()) {
@@ -67,10 +80,17 @@ void IdleState::onMQTTMessage(Context& ctx, const MQTTTopic& topic, StaticJsonDo
         LOGLN("[State] Validate configuration command received");
         Messages::DeviceConfiguration config = Messages::parseDeviceConfiguration(json);
         ConfigureUnits(config);
+        ctx.persistOnlineConfiguration();
 
         ctx.changeState(StateType::CONFIG_TEST);
     } else if (topic.doesStrippedTopicMatch(MQTTTopics::START)) {
         if (START_WITHOUT_VALIDATION || ctx.m_configValidated) {
+            uint32_t sampleRate = json["sampleRate"] | 10;
+            if (sampleRate < 1) sampleRate = 1;
+            if (sampleRate > 100) sampleRate = 100;
+            ctx.m_sampleRateHz = sampleRate;
+            ctx.persistOnlineConfiguration();
+            ctx.setOnlineMeasurementActive(true);
             LOGLN("[State] Start command received");
             ctx.changeState(StateType::MEASURING);
         } else {

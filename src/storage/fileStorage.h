@@ -17,8 +17,8 @@ class FileStorage {
     static void createFile(fs::FS& fs, const String& path, const char* mode);
 
     // Appends data to a file, creating the file if it doesn't exist
-    static void appendFile(int index, const String& message);
-    static void appendFile(const String& path, const String& message);
+    static bool appendFile(int index, const String& message);
+    static bool appendFile(const String& path, const String& message);
 
     // Overwrites or creates a file
     static void writeFile(const String& path, const String& message);

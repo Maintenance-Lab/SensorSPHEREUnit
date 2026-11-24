@@ -8,15 +8,29 @@
 
 namespace Core2Client {
 
+struct LiveMeasurement {
+    String sensorType;
+    uint32_t timestamp = 0;
+    float values[7] = {0};
+    size_t valueCount = 0;
+    bool valid = false;
+};
+
 class Unit {
   public:
     virtual ~Unit() = default;
 
     virtual const String getManufacturer() const = 0;
     virtual const String getModel() const = 0;
+    virtual const String getDisplayName() const { return getModel(); }
 
     virtual void gatherData() = 0;
+    virtual bool readLiveMeasurement(LiveMeasurement& measurement) {
+        measurement = LiveMeasurement();
+        return false;
+    }
     virtual bool testSensorConnection() = 0;
+    virtual uint32_t getMaxSampleRateHz() const { return 10; }
 
     // Properties define the characteristics of the sensor and are constant
     // across all instances of the sensor. The configuration is specific to the instance and specified by the user.

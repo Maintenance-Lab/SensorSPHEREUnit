@@ -17,6 +17,12 @@ class MQTT {
     static void initialize();
     static void loop();
 
+    // Powers the WiFi radio on/off. The radio is only needed for the online
+    // (SensorSPHERE) mode; Field and Demo modes keep it off to save battery.
+    static void enableRadio();
+    static void disableRadio();
+    static bool isRadioEnabled() { return s_radioEnabled; }
+
     static bool writeMessage(const MQTTTopic& topic, const String& message);
 
     static void subscribe(const MQTTTopic& topic);
@@ -33,6 +39,7 @@ class MQTT {
 
     static String s_macAddress;
     static ConnectionStatus s_connectionStatus;
+    static bool s_radioEnabled;
     static PeriodicExecutor s_updateConnectionExecutor;
 };
 } // namespace Core2Client

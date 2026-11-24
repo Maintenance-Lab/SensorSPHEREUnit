@@ -26,6 +26,9 @@ class State {
     // Draw the state on the screen. Used by the interface to only drawn when a redraw is needed.
     virtual void draw(Interface& interface) = 0;
 
+    // Full-screen states draw their own header and status chrome.
+    virtual bool isFullScreen() const { return false; }
+
     // Called when a MQTT message is received.
     virtual void onMQTTMessage(Context& ctx, const MQTTTopic& topic, StaticJsonDocument<MAX_JSON_SIZE>& json) {}
 

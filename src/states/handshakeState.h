@@ -22,5 +22,6 @@ class HandshakeState : public State {
   private:
     TimeoutGuard m_timeoutGuard;
     MQTTTopic m_handshakeAckTopic;
+    bool m_resumePending = false;
 };
 } // namespace Core2Client

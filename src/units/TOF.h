@@ -19,23 +19,37 @@ class TOF : public Unit {
             return;
         }
 
-        if ((millis() - lastMeasurementStart) > timeout) { // Just in case we're looping faster than the sensor
+        if ((millis() - lastMeasurementStart) > measurementInterval) {
+            LiveMeasurement live;
+            if (!readLiveMeasurement(live)) return;
             JsonObject measurement = DataStorage::getNewMeasurementObject();
             measurement["sensorType"] = getModel();
             JsonObject ms = measurement.createNestedObject("measurements");
-            ms["t"] = millis();
-            ms["mm"] = lox.readRangeContinuousMillimeters();
+            ms["t"] = live.timestamp;
+            ms["mm"] = live.values[0];
         }
+    }
+
+    bool readLiveMeasurement(LiveMeasurement& measurement) override {
+        measurement = LiveMeasurement();
+        measurement.sensorType = getModel();
+        measurement.valueCount = 1;
+        measurement.values[0] = lox.readRangeContinuousMillimeters();
+        measurement.timestamp = millis();
+        measurement.valid = !lox.timeoutOccurred();
+        lastMeasurementStart = measurement.timestamp;
+        return measurement.valid;
     }
 
     virtual bool testSensorConnection() override {
         bool success = lox.init();
         if (!success)
             return false;
-        timeout = lox.getTimeout();
+        lox.setTimeout(100);
         lox.startContinuous();
         return true;
     }
+    uint32_t getMaxSampleRateHz() const override { return 20; }
 
     virtual const std::vector<Property>& getProperties() const override {
         static const std::vector<Property> properties = {{"distance", "d", "m", "±3%", 0.3f, 2.0f}};
@@ -45,6 +59,6 @@ class TOF : public Unit {
   private:
     VL53L0X lox = VL53L0X();
     uint32_t lastMeasurementStart = 0;
-    uint32_t timeout = 0;
+    uint32_t measurementInterval = 50;
 };
 } // namespace Core2Client
