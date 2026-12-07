@@ -105,11 +105,51 @@ At startup the Core2 presents three operating modes:
 
 The mode menu is shown after every boot. SensorSPHERE connection and idle screens provide a `C` button route back to the menu; reboot to leave the mode while an online measurement is controlled by the Portal.
 
-Field Logger requires a FAT32 microSD card. Tap the sensor name to select one detected sensor and tap the rate to choose 1, 5, 10, 20, 50, or 100 Hz. Each session is stored as `/dataN.txt` using newline-delimited JSON. The file starts with session metadata, contains JSON measurement batches and optional marker records, and ends with a session summary. Stop the session from the screen before removing the card so the final batch is flushed.
+Field Logger requires a FAT32 microSD card. Tap the sensor name to select one detected sensor and tap the rate to choose 1, 5, 10, 20, 50, or 100 Hz. Each session is stored as `/dataN.csv`, a plain comma-separated table with one row per sample, for example:
+
+```csv
+time_s,acceleration_x_g,acceleration_y_g,acceleration_z_g,gyroscope_x_dps,gyroscope_y_dps,gyroscope_z_dps,tmp,marker
+0.010,0.012,-0.004,1.002,0.31,-0.12,0.06,31.2,
+0.020,0.011,-0.003,1.001,0.30,-0.10,0.07,31.2,1
+```
+
+`time_s` is the time since START in seconds. Each active channel gets its own column, named after the measurement and its unit. Tapping MARK puts a running marker number (1, 2, 3, …) in the `marker` column of the next sample. Numbers use a dot as decimal separator; in Excel with a comma-decimal locale, import the file via Data → From Text/CSV. Stop the session from the screen before removing the card so the final batch is flushed.
 
 The displayed sample rate is the requested acquisition rate for the selected sensor. Actual maximum throughput depends on the attached sensor and SD-card write latency.
 
 The built-in microphone reports estimated RMS and peak sound levels in dB SPL using 44.1 kHz audio and the SPM1423 nominal sensitivity of approximately `-26 dBFS at 94 dB SPL`. The result is useful for workshop comparisons, but it is unweighted and individual devices require calibration against a sound-level meter for measurement-grade accuracy. Its maximum field-logging rate is 20 Hz so each reading has a stable audio window.
+
+The ENV III unit (SHT30 + QMP6988, connected directly to Port A) logs temperature (`temp`, °C), relative humidity (`hum`, %RH) and barometric pressure (`pres`, hPa). Every record holds a fresh measurement of all three values. The maximum field-logging rate is 5 Hz, because faster sampling self-heats the SHT30 and skews the temperature. During an online measurement at a higher session rate (for example together with an IMU), the ENV III keeps sampling at 5 Hz while the other sensors run at the session rate; every record carries its own `t` timestamp.
+
+#### ENV III in Field Logger
+
+Temperature and humidity respond over seconds, so consecutive 5 Hz samples are nearly identical; their value is in averaging out sensor noise. An ENV III field session therefore writes two averaged tables instead of one row per sample:
+
+`/dataN.csv`: one row per second with the mean of that second's samples.
+
+```csv
+time_s,temperature_C,humidity_%RH,pressure_hPa,samples,marker
+1,23.31,29.42,1019.41,5,
+2,23.31,29.45,1019.40,5,1
+```
+
+`/dataN_min.csv`: one row per minute, the table to use for analysis.
+
+```csv
+time_s,temperature_C,temperature_min_C,temperature_max_C,humidity_%RH,pressure_hPa,dew_point_C,absolute_humidity_g/m3,pressure_trend_hPa/3h,samples,marker
+60,23.31,23.27,23.36,29.44,1019.40,4.48,6.16,,300,1
+```
+
+- `time_s` is the end of the averaging window, in seconds since START.
+- Temperature min/max are taken over the raw samples, to show short fluctuations.
+- Dew point (Magnus formula, relevant for condensation and mould risk) and absolute humidity (relevant for ventilation and moisture balance) are computed from the minute means.
+- `pressure_trend_hPa/3h` is a least-squares fit over the minute-mean pressures of the last 3 hours, expressed as hPa per 3 hours (the usual window for weather tendency). It stays empty for the first 30 minutes and is scaled to 3 hours until 3 hours of data exist.
+- `samples` is the number of readings in the row: 5 per second at 5 Hz, 300 per minute. A lower number means a partial window (the last row before STOP) or a failed read.
+- MARK puts the marker number in the row of the second and minute in which it was pressed.
+
+The on-screen record count shows the number of 1-second rows.
+
+The ENV III should hang on its Grove cable away from the Core2: the Core2 warms up while running and writing to the SD card, which adds a small, load-dependent positive offset to the temperature. If accuracy matters, compare against a reference thermometer for a while and correct for the offset afterwards.
 
 Online measurement state, sample rate, and enabled sensor channels are stored in ESP32 non-volatile storage. If the unit restarts unexpectedly during an online measurement, it bypasses the mode menu, reconnects, restores the configuration, and resumes measuring. A normal Portal stop command or manually returning to the mode menu clears this recovery state.
 

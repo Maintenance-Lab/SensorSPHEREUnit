@@ -1,4 +1,5 @@
 #include "sensorRegistry.h"
+#include "units/ENV3.h"
 #include "units/IMU_ext.h"
 #include "units/IMU_int.h"
 #include "units/IMU_BMI270.h"
@@ -12,14 +13,13 @@ static IMU_int s_imu_int;
 static IMU_BMI270 s_imu_bmi270;
 static TOF s_tof;
 static Microphone s_microphone;
-//static ENV3 s_env3;
+static ENV3 s_env3;
 
 static std::vector<Unit*> s_units;
 
-// TODO: add multiplexer support 
+// TODO: add multiplexer support
 void SensorRegistry::gatherConnectedSensors() {
-    static std::vector<Unit*> m_unitsToTest = {&s_imu_ext, &s_imu_int, &s_imu_bmi270, &s_tof, &s_microphone};
-//, &s_env3
+    static std::vector<Unit*> m_unitsToTest = {&s_imu_ext, &s_imu_int, &s_imu_bmi270, &s_tof, &s_microphone, &s_env3};
     s_units.clear();
     for (auto* unit : m_unitsToTest) {
         LOG("Testing sensor ");

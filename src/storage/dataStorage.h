@@ -1,8 +1,10 @@
 #pragma once
 #include "communication/MQTT.h"
+#include "configuration/property.h"
 #include "storage/fileStorage.h"
 #include <ArduinoJson.h>
 #include <string>
+#include <vector>
 
 namespace Core2Client {
 class MQTTTopic;
@@ -16,7 +18,9 @@ constexpr size_t STORAGE_MAX_RETAINED_RECORDS = 400;
 class DataStorage {
   public:
     static void Initialize(uint32_t publishInterval, DataStorageType storageType);
-    static bool beginLocalSession(uint32_t sampleRateHz, const String& sensorName);
+    // Field logging: records are written to SD as a plain CSV table (one row per
+    // sample). The properties are used to give the columns readable names.
+    static bool beginLocalSession(const std::vector<Property>& properties);
     static bool endLocalSession();
     static bool flush();
     static bool addMarker();
@@ -45,6 +49,14 @@ class DataStorage {
     static void resetBatch();
 
     static bool writeMessageSD(const String& data);
+    static String batchToCsv();
+    static String columnLabel(const String& key);
+
+    static std::vector<Property> s_sessionProperties;
+    static std::vector<String> s_csvColumns; // measurement keys, in column order
+    static bool s_csvHeaderWritten;
+    static uint32_t s_pendingMarkers;
+    static uint32_t s_markerCount;
     static bool s_dryRun; // If true, don't actually send the data over MQTT, just log the data
     static bool s_localSessionActive;
     static uint32_t s_recordCount;

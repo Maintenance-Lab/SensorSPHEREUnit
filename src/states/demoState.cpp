@@ -200,6 +200,22 @@ void DemoState::draw(Interface& interface) {
             content.setTextColor(TFT_LIGHTGREY, panel);
             content.setTextSize(1);
             content.drawCentreString("peak " + String(m_measurement.values[1], 1) + " dB", 155, 92, 2);
+        } else if (m_measurement.sensorType == "ENV3") {
+            const char* labels[] = {"TEMP", "HUMIDITY", "PRESSURE"};
+            const char* suffixes[] = {"C", "%RH", "hPa"};
+            uint16_t colors[] = {TFT_RED, TFT_CYAN, TFT_GREEN};
+            for (int i = 0; i < 3; ++i) {
+                int x = i * 103;
+                content.setTextColor(colors[i], panel);
+                content.setTextSize(1);
+                content.drawCentreString(labels[i], x + 51, 12, 2);
+                content.setTextColor(TFT_WHITE, panel);
+                content.setTextSize(i == 2 ? 1 : 2);
+                content.drawCentreString(String(m_measurement.values[i], 1), x + 51, i == 2 ? 52 : 44, i == 2 ? 4 : 2);
+                content.setTextColor(TFT_LIGHTGREY, panel);
+                content.setTextSize(1);
+                content.drawCentreString(suffixes[i], x + 51, 90, 2);
+            }
         } else if (m_measurement.valueCount >= 3) {
             const char* labels[] = {"X", "Y", "Z"};
             uint16_t colors[] = {TFT_RED, TFT_GREEN, TFT_CYAN};
@@ -227,9 +243,26 @@ void DemoState::draw(Interface& interface) {
         content.drawRect(18, 7, 274, 90, M5.Lcd.color565(75, 79, 92));
         content.drawFastHLine(18, 52, 274, M5.Lcd.color565(55, 59, 70));
         if (m_historyCount > 1) {
-            uint16_t colors[] = {TFT_RED, TFT_GREEN, TFT_CYAN};
+            bool environment = m_measurement.sensorType == "ENV3";
+            uint16_t colors[] = {TFT_RED, static_cast<uint16_t>(environment ? TFT_CYAN : TFT_GREEN),
+                                 static_cast<uint16_t>(environment ? TFT_GREEN : TFT_CYAN)};
             size_t first = (m_historyIndex + HISTORY_SIZE - m_historyCount) % HISTORY_SIZE;
             for (size_t axis = 0; axis < (m_measurement.valueCount >= 3 ? 3 : 1); ++axis) {
+                // ENV3 series have different units and change slowly, so each
+                // line is scaled to its own min/max over the visible window.
+                float low = 0.0f, high = 0.0f;
+                if (environment) {
+                    low = high = m_history[first][axis];
+                    for (size_t i = 1; i < m_historyCount; ++i) {
+                        float v = m_history[(first + i) % HISTORY_SIZE][axis];
+                        low = min(low, v);
+                        high = max(high, v);
+                    }
+                    float centre = (low + high) / 2.0f;
+                    float half = max((high - low) / 2.0f, 0.05f);
+                    low = centre - half;
+                    high = centre + half;
+                }
                 for (size_t i = 1; i < m_historyCount; ++i) {
                     float v1 = m_history[(first + i - 1) % HISTORY_SIZE][axis];
                     float v2 = m_history[(first + i) % HISTORY_SIZE][axis];
@@ -237,10 +270,16 @@ void DemoState::draw(Interface& interface) {
                     int x2 = 19 + (i * 272) / (HISTORY_SIZE - 1);
                     bool microphone = m_measurement.sensorType == "Microphone";
                     float scale = m_measurement.valueCount >= 3 ? 2.0f : 2000.0f;
-                    int y1 = microphone ? 95 - static_cast<int>((constrain(v1, 30.0f, 110.0f) - 30.0f) / 80.0f * 86.0f)
+                    int y1, y2;
+                    if (environment) {
+                        y1 = 92 - static_cast<int>((v1 - low) / (high - low) * 80.0f);
+                        y2 = 92 - static_cast<int>((v2 - low) / (high - low) * 80.0f);
+                    } else {
+                        y1 = microphone ? 95 - static_cast<int>((constrain(v1, 30.0f, 110.0f) - 30.0f) / 80.0f * 86.0f)
                                         : 52 - static_cast<int>((v1 / scale) * 42.0f);
-                    int y2 = microphone ? 95 - static_cast<int>((constrain(v2, 30.0f, 110.0f) - 30.0f) / 80.0f * 86.0f)
+                        y2 = microphone ? 95 - static_cast<int>((constrain(v2, 30.0f, 110.0f) - 30.0f) / 80.0f * 86.0f)
                                         : 52 - static_cast<int>((v2 / scale) * 42.0f);
+                    }
                     y1 = constrain(y1, 8, 95);
                     y2 = constrain(y2, 8, 95);
                     content.drawLine(x1, y1, x2, y2, colors[axis]);

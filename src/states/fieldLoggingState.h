@@ -1,5 +1,6 @@
 #pragma once
 #include "state.h"
+#include "storage/environmentLog.h"
 
 namespace Core2Client {
 class FieldLoggingState : public State {
@@ -24,6 +25,12 @@ class FieldLoggingState : public State {
     uint32_t m_lastDisplayUpdate = 0;
     uint32_t m_lastFullRefresh = 0;
 
+    // ENV III sessions are averaged into 1 s / 1 min tables instead of one row per sample.
+    EnvironmentLog m_envLog;
+    bool m_usingEnvLog = false;
+
+    const String& sessionFileName() const;
+    uint32_t sessionRecordCount() const;
     void drawReadySensor();
     void drawReadyRate();
     void selectNextRate();

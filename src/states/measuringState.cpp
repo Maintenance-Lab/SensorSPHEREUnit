@@ -13,6 +13,13 @@ void MeasuringState::enter(Context& ctx) {
     MQTT::subscribe(m_stopTopic);
     m_lastSample = m_startedAt = millis();
     m_sampleRateHz = ctx.m_sampleRateHz;
+    for (auto* unit : SensorRegistry::getConnectedUnits()) unit->setSamplingRate(m_sampleRateHz);
+}
+
+void MeasuringState::exit(Context& ctx) {
+    MQTT::unsubscribe(m_stopTopic);
+    DataStorage::flush();
+    for (auto* unit : SensorRegistry::getConnectedUnits()) unit->setSamplingRate(0);
 }
 
 void MeasuringState::loop(Context& ctx) {
@@ -27,11 +34,6 @@ void MeasuringState::loop(Context& ctx) {
         lastRedraw = now;
         ctx.getInterface().redraw();
     }
-}
-
-void MeasuringState::exit(Context& ctx) {
-    MQTT::unsubscribe(m_stopTopic);
-    DataStorage::flush();
 }
 
 void MeasuringState::draw(Interface& interface) {

@@ -31,6 +31,9 @@ class Unit {
     }
     virtual bool testSensorConnection() = 0;
     virtual uint32_t getMaxSampleRateHz() const { return 10; }
+    // Rate (Hz) at which gatherData() is about to be called; 0 = unknown / as
+    // fast as possible. Units slower than the caller can use it to decimate.
+    virtual void setSamplingRate(uint32_t callRateHz) { (void)callRateHz; }
 
     // Properties define the characteristics of the sensor and are constant
     // across all instances of the sensor. The configuration is specific to the instance and specified by the user.

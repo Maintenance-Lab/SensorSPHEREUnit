@@ -16,6 +16,11 @@ bool DataStorage::s_localSessionActive = false;
 uint32_t DataStorage::s_recordCount = 0;
 uint32_t DataStorage::s_writeErrorCount = 0;
 uint32_t DataStorage::s_sessionStart = 0;
+std::vector<Property> DataStorage::s_sessionProperties;
+std::vector<String> DataStorage::s_csvColumns;
+bool DataStorage::s_csvHeaderWritten = false;
+uint32_t DataStorage::s_pendingMarkers = 0;
+uint32_t DataStorage::s_markerCount = 0;
 
 StaticJsonDocument<STORAGE_BATCH_DOCUMENT_SIZE> DataStorage::s_batchDoc;
 JsonArray DataStorage::s_batchArray;
@@ -38,7 +43,7 @@ void DataStorage::Initialize(uint32_t publishInterval, DataStorageType storageTy
     resetBatch();
 }
 
-bool DataStorage::beginLocalSession(uint32_t sampleRateHz, const String& sensorName) {
+bool DataStorage::beginLocalSession(const std::vector<Property>& properties) {
     if (!FileStorage::storageAvailable()) return false;
     flush();
     s_storageType = DataStorageType::LOCAL_STORAGE;
@@ -49,28 +54,27 @@ bool DataStorage::beginLocalSession(uint32_t sampleRateHz, const String& sensorN
     s_recordCount = 0;
     s_writeErrorCount = 0;
     s_sessionStart = millis();
-    s_localSessionActive = true;
+    s_sessionProperties = properties;
+    s_csvColumns.clear();
+    s_csvHeaderWritten = false;
+    s_pendingMarkers = 0;
+    s_markerCount = 0;
     resetBatch();
 
-    String header = "{\"kind\":\"session\",\"format\":\"SensorSPHERE-NDJSON-1\",\"mac\":\"";
-    header += MQTT::getMACAddress();
-    header += "\",\"sensor\":\"" + sensorName + "\",\"sampleRateHz\":" + String(sampleRateHz) +
-              ",\"startedAtMs\":" + String(s_sessionStart) + "}\n";
-    if (!FileStorage::appendFile(s_localStorageFilePath, header)) {
-        s_localSessionActive = false;
+    // Create the file now so a missing/full card is reported before recording.
+    if (!FileStorage::appendFile(s_localStorageFilePath, "")) {
         s_writeErrorCount++;
         return false;
     }
+    s_localSessionActive = true;
     return true;
 }
 
 bool DataStorage::endLocalSession() {
     bool ok = flush();
-    if (s_localSessionActive) {
-        String footer = "{\"kind\":\"end\",\"elapsedMs\":" + String(millis() - s_sessionStart) +
-                        ",\"records\":" + String(s_recordCount) + ",\"writeErrors\":" +
-                        String(s_writeErrorCount) + "}\n";
-        if (!FileStorage::appendFile(s_localStorageFilePath, footer)) {
+    if (s_localSessionActive && !s_csvHeaderWritten) {
+        // No samples were recorded: still leave a valid (header-only) table.
+        if (!FileStorage::appendFile(s_localStorageFilePath, "time_s,marker\r\n")) {
             s_writeErrorCount++;
             ok = false;
         }
@@ -79,14 +83,11 @@ bool DataStorage::endLocalSession() {
     return ok;
 }
 
+// The marker is stored in the "marker" column of the next sample row.
 bool DataStorage::addMarker() {
     if (!s_localSessionActive) return false;
-    bool ok = flush();
-    String marker = "{\"kind\":\"marker\",\"elapsedMs\":" + String(millis() - s_sessionStart) +
-                    ",\"record\":" + String(s_recordCount) + "}\n";
-    bool markerStored = FileStorage::appendFile(s_localStorageFilePath, marker);
-    if (!markerStored) s_writeErrorCount++;
-    return ok && markerStored;
+    s_pendingMarkers++;
+    return true;
 }
 
 bool DataStorage::flush() {
@@ -118,7 +119,12 @@ JsonObject DataStorage::getNewMeasurementObject() {
 
     ++s_currentBatchSize;
     ++s_recordCount;
-    return s_batchArray.createNestedObject();
+    JsonObject measurement = s_batchArray.createNestedObject();
+    if (s_localSessionActive && s_pendingMarkers > 0) {
+        s_pendingMarkers = 0;
+        measurement["marker"] = ++s_markerCount;
+    }
+    return measurement;
 }
 
 // Must be called periodically to check time-based publishing
@@ -138,9 +144,16 @@ bool DataStorage::publishBatch() {
     }
 
     String output;
-    serializeJson(s_batchDoc, output);
+    bool csvHeaderPending = false;
+    if (s_storageType == DataStorageType::LOCAL_STORAGE && s_localSessionActive) {
+        csvHeaderPending = !s_csvHeaderWritten;
+        output = batchToCsv();
+    } else {
+        serializeJson(s_batchDoc, output);
+    }
 
     bool stored = storeData(output);
+    if (stored && csvHeaderPending) s_csvHeaderWritten = true;
     if (!stored) {
         s_writeErrorCount++;
         if (s_storageType == DataStorageType::LOCAL_STORAGE) {
@@ -186,8 +199,60 @@ bool DataStorage::storeData(const String& data) {
 }
 
 bool DataStorage::writeMessageSD(const String& data) {
+    if (s_localSessionActive) return FileStorage::appendFile(s_localStorageFilePath, data); // CSV rows
     String line = data;
     line += '\n';
     return FileStorage::appendFile(s_localStorageFilePath, line);
+}
+
+// "temp" -> "temperature_C", "hum" -> "humidity_%RH". Keys that do not match a
+// property alias keep their own name.
+String DataStorage::columnLabel(const String& key) {
+    for (const auto& property : s_sessionProperties) {
+        if (property.alias != key) continue;
+        String unit = property.unit;
+        unit.replace("°", "");
+        unit.replace(" ", "");
+        return unit.length() ? property.type + "_" + unit : property.type;
+    }
+    return key;
+}
+
+// One row per record: time_s (seconds since START), one column per value, marker.
+String DataStorage::batchToCsv() {
+    String csv;
+    for (JsonObject record : s_batchArray) {
+        JsonObject values = record["measurements"];
+        if (s_csvColumns.empty()) {
+            // Columns are taken from the first record, so they match what the
+            // sensor actually writes (only active channels).
+            for (JsonPair pair : values) {
+                if (strcmp(pair.key().c_str(), "t") != 0) s_csvColumns.push_back(pair.key().c_str());
+            }
+        }
+        if (!s_csvHeaderWritten && csv.length() == 0) {
+            csv = "time_s";
+            for (const auto& key : s_csvColumns) csv += "," + columnLabel(key);
+            csv += ",marker\r\n";
+        }
+
+        uint32_t elapsed = values["t"].as<uint32_t>() - s_sessionStart;
+        char time[16];
+        snprintf(time, sizeof(time), "%lu.%03lu", (unsigned long)(elapsed / 1000), (unsigned long)(elapsed % 1000));
+        csv += time;
+        for (const auto& key : s_csvColumns) {
+            csv += ',';
+            JsonVariant value = values[key];
+            if (!value.isNull()) {
+                char number[24];
+                serializeJson(value, number, sizeof(number));
+                csv += number;
+            }
+        }
+        csv += ',';
+        if (record.containsKey("marker")) csv += record["marker"].as<uint32_t>();
+        csv += "\r\n";
+    }
+    return csv;
 }
 } // namespace Core2Client

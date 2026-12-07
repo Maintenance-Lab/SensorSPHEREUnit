@@ -50,7 +50,9 @@ void FieldLoggingState::enter(Context& ctx) {
 
 void FieldLoggingState::loop(Context& ctx) {
     uint32_t now = millis();
-    if (now - m_lastFullRefresh >= FULL_REFRESH_INTERVAL_MS) {
+    // While recording the screen is already redrawn every 500 ms (see below), so
+    // skip the periodic full refresh there; it could land on a sample slot.
+    if (m_phase != Phase::RECORDING && now - m_lastFullRefresh >= FULL_REFRESH_INTERVAL_MS) {
         m_lastFullRefresh = now;
         ctx.getInterface().redraw();
     }
@@ -81,11 +83,18 @@ void FieldLoggingState::loop(Context& ctx) {
             } else {
                 const auto& units = SensorRegistry::getConnectedUnits();
                 String sensorName = units.empty() ? "none" : units[m_sensorIndex]->getModel();
-                if (units.empty() || !DataStorage::beginLocalSession(SAMPLE_RATES[m_rateIndex], sensorName)) {
+                m_usingEnvLog = sensorName == "ENV3";
+                bool started = false;
+                if (!units.empty()) {
+                    started = m_usingEnvLog ? m_envLog.begin(SAMPLE_RATES[m_rateIndex])
+                                            : DataStorage::beginLocalSession(units[m_sensorIndex]->getProperties());
+                }
+                if (!started) {
                     m_phase = Phase::ERROR;
                     ctx.getInterface().redraw();
                     return;
                 }
+                units[m_sensorIndex]->setSamplingRate(SAMPLE_RATES[m_rateIndex]);
                 m_phase = Phase::RECORDING;
                 m_startedAt = m_lastSample = millis();
                 m_lastDisplayUpdate = 0;
@@ -103,24 +112,45 @@ void FieldLoggingState::loop(Context& ctx) {
 
     if (m_phase == Phase::RECORDING) {
         uint32_t interval = 1000 / SAMPLE_RATES[m_rateIndex];
+        bool sampled = false;
         if (now - m_lastSample >= interval) {
             m_lastSample += interval;
             const auto& units = SensorRegistry::getConnectedUnits();
-            if (!units.empty()) units[m_sensorIndex]->gatherData();
+            if (!units.empty() && m_usingEnvLog) {
+                // Grid slot of this sample (1 = first after START); a failed read leaves a gap.
+                uint32_t slot = (m_lastSample - m_startedAt) / interval;
+                LiveMeasurement live;
+                if (units[m_sensorIndex]->readLiveMeasurement(live))
+                    m_envLog.addSample(slot, live.values[0], live.values[1], live.values[2]);
+            } else if (!units.empty()) {
+                units[m_sensorIndex]->gatherData();
+            }
+            sampled = true;
         }
-        if (bottomTap && event.to.x < 106) DataStorage::addMarker();
+        if (bottomTap && event.to.x < 106) {
+            if (m_usingEnvLog) m_envLog.addMarker();
+            else DataStorage::addMarker();
+        }
         if (bottomTap && event.to.x >= 106 && event.to.x < 213) {
             m_finishedElapsed = now - m_startedAt;
-            m_finishedRecords = DataStorage::getRecordCount();
-            m_finishedFile = DataStorage::getFileName();
-            DataStorage::endLocalSession();
-            DataStorage::Initialize(1000, DataStorageType::MQTT_STORAGE);
+            m_finishedFile = sessionFileName(); // before Initialize() renames it to "MQTT"
+            if (m_usingEnvLog) {
+                m_envLog.end(); // writes the final (partial) rows, so count after it
+            } else {
+                DataStorage::endLocalSession();
+                DataStorage::Initialize(1000, DataStorageType::MQTT_STORAGE);
+            }
+            m_finishedRecords = sessionRecordCount();
             restoreCpuFrequency();
+            for (auto* unit : SensorRegistry::getConnectedUnits()) unit->setSamplingRate(0);
             m_phase = Phase::COMPLETE;
             ctx.getInterface().redraw();
             return;
         }
-        if (now - m_lastDisplayUpdate >= 500) {
+        // A full redraw takes ~50 ms at the reduced CPU clock. Do it straight
+        // after a sample (the interface draws later in this same loop pass) so
+        // it uses the gap before the next sample instead of delaying one.
+        if (sampled && now - m_lastDisplayUpdate >= 500) {
             m_lastDisplayUpdate = now;
             ctx.getInterface().redraw();
         }
@@ -139,11 +169,13 @@ void FieldLoggingState::loop(Context& ctx) {
 
 void FieldLoggingState::exit(Context& ctx) {
     (void)ctx;
+    if (m_envLog.isActive()) m_envLog.end();
     if (DataStorage::isLocalSessionActive()) {
         DataStorage::endLocalSession();
         DataStorage::Initialize(1000, DataStorageType::MQTT_STORAGE);
     }
     restoreCpuFrequency(); // Always return to full speed when leaving Field mode
+    for (auto* unit : SensorRegistry::getConnectedUnits()) unit->setSamplingRate(0);
 }
 
 void FieldLoggingState::draw(Interface& interface) {
@@ -185,7 +217,8 @@ void FieldLoggingState::draw(Interface& interface) {
         M5.Lcd.setTextSize(1);
         M5.Lcd.setCursor(20, 118);
         M5.Lcd.print("File: ");
-        M5.Lcd.print(DataStorage::getFileName());
+        M5.Lcd.print(sessionFileName());
+        if (m_usingEnvLog) M5.Lcd.print(" + _min");
 
         // Sensor
         M5.Lcd.setCursor(20, 136);
@@ -202,7 +235,7 @@ void FieldLoggingState::draw(Interface& interface) {
         M5.Lcd.setTextSize(2);
         M5.Lcd.setCursor(20, 168);
         M5.Lcd.print("Records: ");
-        M5.Lcd.print(DataStorage::getRecordCount());
+        M5.Lcd.print(sessionRecordCount());
 
         // MARK & STOP knoppen (LOGGING is nu status rechtsboven, geen knop)
         drawButton(8, 96, M5.Lcd.color565(49, 55, 72), "MARK");
@@ -229,6 +262,15 @@ void FieldLoggingState::draw(Interface& interface) {
         drawButton(112, 96, green, "RETRY");
         drawButton(216, 96, M5.Lcd.color565(49, 55, 72), "MENU");
     }
+}
+
+const String& FieldLoggingState::sessionFileName() const {
+    return m_usingEnvLog ? m_envLog.getFileName() : DataStorage::getFileName();
+}
+
+// ENV III: 1-second rows written; other sensors: samples recorded.
+uint32_t FieldLoggingState::sessionRecordCount() const {
+    return m_usingEnvLog ? m_envLog.getRowCount() : DataStorage::getRecordCount();
 }
 
 void FieldLoggingState::drawReadySensor() {

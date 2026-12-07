@@ -13,7 +13,7 @@ constexpr int SD_MISO_PIN = 38;
 constexpr int SD_MOSI_PIN = 23;
 }
 
-String FileStorage::createFileName(int index) { return "/data" + String(index) + ".txt"; }
+String FileStorage::createFileName(int index) { return "/data" + String(index) + ".csv"; }
 
 bool FileStorage::storageAvailable() {
     if (SD.cardType() != CARD_NONE) return true;
