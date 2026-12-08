@@ -76,16 +76,21 @@ the Gateway documentation.
 
 ### Test results
 
-> Fill in after testing on real hardware.
+Test setup: Gateway stack (`docker compose`, Mosquitto 2.1.4) on a Windows PC,
+the PC's mobile hotspot (2.4 GHz, `192.168.137.1`) as the Unit's WiFi. One
+physical Unit: M5Stack Core2, MAC `1C:8F:57:BC:D7:BC`, firmware from branch
+`feature/unique-mqtt-credentials`. Broker-level tests used `mosquitto_pub`/
+`mosquitto_sub` with a second, temporary test account `unit-aabbcc000001`
+(MAC `AA:BB:CC:00:00:01`, revoked afterwards).
 
 | # | Date | Tester | Result | Notes |
 |---|------|--------|--------|-------|
-| 1 | | | | |
-| 2 | | | | |
-| 3 | | | | |
-| 3b | | | | |
-| 4 | | | | |
-| 5 | | | | |
+| 1 | 2026-12-08 | Timo Kievit | Partly passed | Physical Unit `unit-1c8f57bcd7bc` connected with its own credentials and completed the handshake (`hello` → `handshakeAck` → heartbeats). The second "Unit" was the test account via `mosquitto_pub`, which also connected with its own credentials. **Still to do:** repeat with two physical Units. |
+| 2 | 2026-12-08 | Timo Kievit | Passed (broker level) | With `unit-aabbcc000001`, publishing on its own `op/` and `data/` topics arrived at the Gateway subscriber. Publishing on `op/AA:BB:CC:00:00:02/…` and `data/AA:BB:CC:00:00:02/…` was dropped by the ACL and never arrived. Not yet repeated with a physical Unit using another Unit's credentials. |
+| 3 | 2026-12-08 | Timo Kievit | Passed (broker level) | A wrong password for `unit-aabbcc000001` → `Connection Refused: not authorised`. The Unit's reaction to rejected credentials was verified in test 3b. |
+| 3b | 2026-12-08 | Timo Kievit | Passed, with remark | `revoke-unit 1C:8F:57:BC:D7:BC` while the Unit was connected (Idle state). The broker restarted. Every reconnect attempt of the Unit was refused (`disconnected: not authorised`), the Unit logged `[MQTT] Broker rejected credentials for user unit-1c8f57bcd7bc`, and no more heartbeats reached the Gateway. Gateway (`gateway`) and Portal (`portal`) reconnected automatically. **Remark:** the LOGIN REJECTED screen only appears in the Connecting (handshake) screen. A Unit that is revoked while Idle keeps showing the Idle screen. |
+| 4 | 2026-12-08 | Timo Kievit | Passed | `git grep -n -i coolrobot -- src` → no hits. |
+| 5 | 2026-12-08 | Timo Kievit | Passed | Anonymous `mosquitto_pub` → `Connection Refused: not authorised`. |
 
 ## Known limitations / follow-up
 
