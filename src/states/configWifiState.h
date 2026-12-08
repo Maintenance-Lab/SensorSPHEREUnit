@@ -34,8 +34,18 @@ class ConfigWifiState : public State {
     unsigned long m_countdownStartTime = 0;
     unsigned long m_countdownTime = 5000;
 
+    // Per-Unit MQTT credentials, shown as extra fields on the portal's WiFi page.
+    // The password field is never pre-filled; leaving it empty keeps the stored one.
+    WiFiManagerParameter m_mqttUserParam{"mqtt_user", "MQTT username", "", 64};
+    WiFiManagerParameter m_mqttPassParam{"mqtt_pass", "MQTT password (leave empty to keep current)", "", 64,
+                                         "type='password' autocomplete='off'"};
+    bool m_paramsAdded = false;
+    String m_apNameForPortal = "";
+
     void setupWiFiManager();
+    void startPortal();
     void onConfigPortalStart(WiFiManager* myWiFiManager);
     void onSaveConfig();
+    void onSaveParams();
 };
 } // namespace Core2Client

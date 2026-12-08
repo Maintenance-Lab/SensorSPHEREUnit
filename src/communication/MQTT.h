@@ -33,6 +33,10 @@ class MQTT {
     static ConnectionStatus getConnectionStatus() { return s_connectionStatus; }
     static const String& getMACAddress() { return s_macAddress; }
 
+    // True when the broker refused the last connect because the credentials
+    // are wrong or revoked (CONNACK 4/5).
+    static bool areCredentialsRejected() { return s_credentialsRejected; }
+
   private:
     static void updateConnection();
     static void callback(char* topic, byte* payload, unsigned int length);
@@ -40,6 +44,7 @@ class MQTT {
     static String s_macAddress;
     static ConnectionStatus s_connectionStatus;
     static bool s_radioEnabled;
+    static bool s_credentialsRejected;
     static PeriodicExecutor s_updateConnectionExecutor;
 };
 } // namespace Core2Client

@@ -23,5 +23,6 @@ class HandshakeState : public State {
     TimeoutGuard m_timeoutGuard;
     MQTTTopic m_handshakeAckTopic;
     bool m_resumePending = false;
+    bool m_credentialsRejected = false; // last value drawn on screen
 };
 } // namespace Core2Client

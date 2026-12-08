@@ -180,7 +180,7 @@ With high customizability, the system can be fine-tuned to conserve valuable res
 
 # Communication Protocol
 
-The Unit talks to the rest of the SensorSPHERE system over **MQTT** (port 1883). It connects to the broker running on the Gateway, using the gateway IP as the broker address and the hardcoded credentials `admin` / `coolrobot`. All topics use the device MAC address (e.g. `a0:4e:37:xx:xx:xx`).
+The Unit talks to the rest of the SensorSPHERE system over **MQTT** (port 1883). It connects to the broker running on the Gateway and uses the gateway IP as the broker address. Every Unit logs in with its **own MQTT credentials** (username `unit-<mac>`), which are entered once in the WiFi setup portal and stored in NVS. No credentials are hardcoded in the firmware. See [docs/mqtt-credentials.md](docs/mqtt-credentials.md). All topics use the device MAC address as returned by the ESP32 (uppercase, e.g. `A0:4E:37:XX:XX:XX`).
 
 ## Published topics
 
