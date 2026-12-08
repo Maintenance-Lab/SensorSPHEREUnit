@@ -3,6 +3,7 @@
 #include "utils/logging.h"
 #include <M5Core2.h>
 #include <esp32-hal-cpu.h>
+#include <WiFi.h>
 
 namespace Core2Client {
 namespace {
@@ -101,13 +102,16 @@ void PowerManager::sleepScreen() {
     LOGLN("[Power] Screen timeout, backlight off");
     M5.Axp.SetDCDC3(false); // Cut the LCD backlight/panel rail (largest display drain)
     Bottom2Led::setDimmed(true);
-    setCpuFrequencyMhz(80); // Reduce CPU clock to 80 MHz while screen is off
+    // Reduce CPU clock to 80 MHz while screen is off, but only with the radio off:
+    // changing the CPU frequency while WiFi runs drops the setup-portal access
+    // point and can break the MQTT connection.
+    if (WiFi.getMode() == WIFI_OFF) setCpuFrequencyMhz(80);
 }
 
 void PowerManager::wakeScreen() {
     if (s_screenOn) return;
     s_screenOn = true;
-    setCpuFrequencyMhz(240); // Restore full CPU clock for smooth UI response
+    if (getCpuFrequencyMhz() != 240) setCpuFrequencyMhz(240); // Restore full CPU clock for smooth UI response
     LOGLN("[Power] Wake, backlight on");
     M5.Axp.SetDCDC3(true);
     M5.Lcd.setBrightness(s_activeBrightness);
