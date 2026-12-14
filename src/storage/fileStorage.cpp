@@ -115,12 +115,29 @@ int FileStorage::countNumberOfFiles() {
     return fileCount;
 }
 
-String FileStorage::newFilename() {
-    for (int index = 1; index < 10000; ++index) {
-        String path = createFileName(index);
-        if (!SD.exists(path.c_str())) return path;
+// Session files are /data<N>.csv or /data<N>_<tag>.csv (older ones /data<N>.txt).
+// N is one higher than any data<N> name on the card, so numbers stay unique
+// whatever the sensor tag or extension.
+String FileStorage::newFilename(const String& tag) {
+    long highest = 0;
+    File root = SD.open("/");
+    if (!root) return "";
+    while (File entry = root.openNextFile()) {
+        String name = entry.name();
+        entry.close();
+        int slash = name.lastIndexOf('/');
+        if (slash >= 0) name = name.substring(slash + 1);
+        if (!name.startsWith("data")) continue;
+        long number = 0;
+        unsigned int i = 4;
+        while (i < name.length() && isDigit(name[i]) && number < 100000000L) number = number * 10 + (name[i++] - '0');
+        if (i > 4 && number > highest) highest = number;
     }
-    return "";
+    root.close();
+
+    String path = "/data" + String(highest + 1);
+    if (tag.length()) path += "_" + tag;
+    return path + ".csv";
 }
 
 }; // namespace Core2Client

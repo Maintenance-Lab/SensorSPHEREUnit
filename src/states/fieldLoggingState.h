@@ -25,12 +25,34 @@ class FieldLoggingState : public State {
     uint32_t m_lastDisplayUpdate = 0;
     uint32_t m_lastFullRefresh = 0;
 
+    // Timing diagnostics: slots skipped because the loop was late, and the
+    // largest lateness of a sample against its slot.
+    bool m_waitingForFirstPaint = false;
+    uint32_t m_missedSlots = 0;
+    uint32_t m_maxLateMs = 0;
+    uint32_t m_finishedMissed = 0;
+    uint32_t m_finishedMaxLate = 0;
+    uint32_t m_finishedLost = 0;
+    bool m_finishedBuffered = false;
+    uint32_t m_nextStatusDraw = 0;
+    uint32_t m_statusIntervalMs = 500;
+
+    // What the RECORDING screen currently shows, so updates redraw only changes.
+    String m_shownTimer;
+    uint32_t m_shownRecords = UINT32_MAX;
+    uint32_t m_markerCount = 0;
+    uint32_t m_markFlashUntil = 0; // 0 = MARK button not highlighted
+
     // ENV III sessions are averaged into 1 s / 1 min tables instead of one row per sample.
     EnvironmentLog m_envLog;
     bool m_usingEnvLog = false;
 
     const String& sessionFileName() const;
     uint32_t sessionRecordCount() const;
+    void drawRecordingStatus();
+    void drawTimer(bool full);
+    void drawRecords();
+    void drawMarkerInfo();
     void drawReadySensor();
     void drawReadyRate();
     void selectNextRate();

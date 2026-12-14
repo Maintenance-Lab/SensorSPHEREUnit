@@ -18,6 +18,7 @@ uint8_t PowerManager::s_activeBrightness = 84;
 bool PowerManager::s_initialized = false;
 bool PowerManager::s_fadingOut = false;
 uint32_t PowerManager::s_fadeStartTime = 0;
+bool PowerManager::s_holdFullSpeed = false;
 
 void PowerManager::initialize(uint8_t activeBrightness) {
     s_activeBrightness = activeBrightness;
@@ -101,7 +102,7 @@ void PowerManager::sleepScreen() {
     LOGLN("[Power] Screen timeout, backlight off");
     M5.Axp.SetDCDC3(false); // Cut the LCD backlight/panel rail (largest display drain)
     Bottom2Led::setDimmed(true);
-    setCpuFrequencyMhz(80); // Reduce CPU clock to 80 MHz while screen is off
+    if (!s_holdFullSpeed) setCpuFrequencyMhz(80); // Reduce CPU clock to 80 MHz while screen is off
 }
 
 void PowerManager::wakeScreen() {

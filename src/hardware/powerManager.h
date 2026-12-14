@@ -25,7 +25,12 @@ class PowerManager {
 
     static bool isScreenOn() { return s_screenOn; }
 
+    // While set, a screen timeout does not lower the CPU clock to 80 MHz
+    // (Field logging of sensors that need full speed).
+    static void setHoldFullSpeed(bool hold) { s_holdFullSpeed = hold; }
+
   private:
+    static bool s_holdFullSpeed;
     static void sleepScreen();
     static void wakeScreen();
     static void updateFade();

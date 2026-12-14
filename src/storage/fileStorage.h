@@ -29,7 +29,7 @@ class FileStorage {
     // Counts the number of files in the root directory
     static int countNumberOfFiles();
 
-    // Generates a new filename based on the count of existing files
-    static String newFilename();
+    // Next unused session file name: /data<N>.csv, or /data<N>_<tag>.csv with a tag
+    static String newFilename(const String& tag = "");
 };
 } // namespace Core2Client

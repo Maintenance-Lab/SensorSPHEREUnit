@@ -23,7 +23,8 @@ class IMU_BMI270 : public Unit {
 
     const String getManufacturer() const override { return "Bosch"; }
     const String getModel() const override { return "BMI270"; }
-    const String getDisplayName() const override { return "BMI270 motion sensor"; }
+    const String getDisplayName() const override { return "BMI270"; }
+    const String getFieldTag() const override { return "BMI270"; }
 
     virtual void gatherData() override {
         LiveMeasurement live;

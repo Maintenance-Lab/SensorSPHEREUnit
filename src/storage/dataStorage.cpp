@@ -2,6 +2,7 @@
 #include "communication/MQTTTopic.h"
 #include "utils/logging.h"
 #include "communication/MQTT.h"
+#include <SD.h>
 
 namespace Core2Client {
 DataStorageType DataStorage::s_storageType = DataStorageType::MQTT_STORAGE;
@@ -21,6 +22,19 @@ std::vector<String> DataStorage::s_csvColumns;
 bool DataStorage::s_csvHeaderWritten = false;
 uint32_t DataStorage::s_pendingMarkers = 0;
 uint32_t DataStorage::s_markerCount = 0;
+fs::File DataStorage::s_localFile;
+String DataStorage::s_fieldTag;
+uint32_t DataStorage::s_lastSync = 0;
+uint32_t DataStorage::s_lastWriteFailure = 0;
+bool DataStorage::s_writeFailed = false;
+
+namespace {
+// How often a Field session syncs the open file to the card.
+constexpr uint32_t LOCAL_SYNC_INTERVAL_MS = 2000;
+// After a failed SD write, wait this long before touching the card again: each
+// failing SPI call can block for up to 500 ms, which would stall sampling.
+constexpr uint32_t WRITE_RETRY_BACKOFF_MS = 2000;
+} // namespace
 
 StaticJsonDocument<STORAGE_BATCH_DOCUMENT_SIZE> DataStorage::s_batchDoc;
 JsonArray DataStorage::s_batchArray;
@@ -43,42 +57,68 @@ void DataStorage::Initialize(uint32_t publishInterval, DataStorageType storageTy
     resetBatch();
 }
 
-bool DataStorage::beginLocalSession(const std::vector<Property>& properties) {
+bool DataStorage::beginLocalSession(const std::vector<Property>& properties, const String& tag,
+                                    uint32_t sampleRateHz) {
     if (!FileStorage::storageAvailable()) return false;
     flush();
     s_storageType = DataStorageType::LOCAL_STORAGE;
-    s_maxBatchSize = 40;
-    s_localStorageFilePath = FileStorage::newFilename();
+    // Hand rows to the file about every 100 ms. Writes go into the file's RAM
+    // buffer; the card itself is only touched per 4 KB and at each sync.
+    s_maxBatchSize = max<uint32_t>(1, sampleRateHz / 10);
+    s_localStorageFilePath = FileStorage::newFilename(tag);
     if (s_localStorageFilePath.length() == 0) return false;
 
     s_recordCount = 0;
     s_writeErrorCount = 0;
     s_sessionStart = millis();
+    s_fieldTag = tag;
     s_sessionProperties = properties;
     s_csvColumns.clear();
     s_csvHeaderWritten = false;
     s_pendingMarkers = 0;
     s_markerCount = 0;
+    s_writeFailed = false;
     resetBatch();
 
     // Create the file now so a missing/full card is reported before recording.
-    if (!FileStorage::appendFile(s_localStorageFilePath, "")) {
+    if (!openLocalFile(FILE_WRITE)) {
         s_writeErrorCount++;
         return false;
     }
+    s_lastSync = millis();
     s_localSessionActive = true;
     return true;
+}
+
+bool DataStorage::openLocalFile(const char* mode) {
+    if (s_localFile) s_localFile.close();
+    s_localFile = SD.open(s_localStorageFilePath.c_str(), mode);
+    return static_cast<bool>(s_localFile);
+}
+
+void DataStorage::serviceLocalSession() {
+    if (!s_localSessionActive) return;
+    uint32_t now = millis();
+    if (now - s_lastSync < LOCAL_SYNC_INTERVAL_MS) return;
+    // Stay on the +2, +4, +6 ... s grid from setSessionStart(), so the screen
+    // repaints (at +2.5, +7.5 ... s) never coincide with a sync.
+    s_lastSync += (now - s_lastSync) / LOCAL_SYNC_INTERVAL_MS * LOCAL_SYNC_INTERVAL_MS;
+    flush();
+    // fsync: puts the rows and the file size on the card, so at most ~2 s of
+    // data is lost if power fails or the card is pulled.
+    if (s_localFile) s_localFile.flush();
 }
 
 bool DataStorage::endLocalSession() {
     bool ok = flush();
     if (s_localSessionActive && !s_csvHeaderWritten) {
         // No samples were recorded: still leave a valid (header-only) table.
-        if (!FileStorage::appendFile(s_localStorageFilePath, "time_s,marker\r\n")) {
+        if (!writeMessageSD("time_s,marker\r\n")) {
             s_writeErrorCount++;
             ok = false;
         }
     }
+    if (s_localFile) s_localFile.close(); // close() syncs the remaining rows
     s_localSessionActive = false;
     return ok;
 }
@@ -129,6 +169,9 @@ JsonObject DataStorage::getNewMeasurementObject() {
 
 // Must be called periodically to check time-based publishing
 void DataStorage::update() {
+    // A Field session writes and syncs from serviceLocalSession(), right after a
+    // sample; a flush here would land at a random moment and delay a sample.
+    if (s_localSessionActive) return;
     unsigned long now = millis();
     if ((now - s_lastPublishTime) >= s_publishInterval) {
         if (s_currentBatchSize > 0) {
@@ -199,23 +242,44 @@ bool DataStorage::storeData(const String& data) {
 }
 
 bool DataStorage::writeMessageSD(const String& data) {
-    if (s_localSessionActive) return FileStorage::appendFile(s_localStorageFilePath, data); // CSV rows
-    String line = data;
-    line += '\n';
-    return FileStorage::appendFile(s_localStorageFilePath, line);
+    if (!s_localSessionActive) {
+        String line = data;
+        line += '\n';
+        return FileStorage::appendFile(s_localStorageFilePath, line);
+    }
+
+    // Field session: CSV rows go to the file that stays open for the session.
+    if (s_writeFailed) {
+        if (millis() - s_lastWriteFailure < WRITE_RETRY_BACKOFF_MS) return false; // keep rows in RAM
+        if (!openLocalFile(FILE_APPEND)) { // card back? continue at the end of the file
+            s_lastWriteFailure = millis();
+            return false;
+        }
+        s_writeFailed = false;
+    }
+    if (s_localFile && s_localFile.write(reinterpret_cast<const uint8_t*>(data.c_str()), data.length()) == data.length())
+        return true;
+    s_writeFailed = true;
+    s_lastWriteFailure = millis();
+    if (s_localFile) s_localFile.close();
+    return false;
 }
 
-// "temp" -> "temperature_C", "hum" -> "humidity_%RH". Keys that do not match a
-// property alias keep their own name.
+// "temp" -> "temperature_C", "hum" -> "humidity_%RH"; with a sensor tag:
+// "aX" -> "MPU6886_int_acceleration_x_g". Keys that do not match a property
+// alias keep their own name.
 String DataStorage::columnLabel(const String& key) {
+    // The IMUs write their temperature as "tmp" although the property alias is "temp".
+    const String alias = key == "tmp" ? String("temp") : key;
+    String prefix = s_fieldTag.length() ? s_fieldTag + "_" : String("");
     for (const auto& property : s_sessionProperties) {
-        if (property.alias != key) continue;
+        if (property.alias != alias) continue;
         String unit = property.unit;
         unit.replace("°", "");
         unit.replace(" ", "");
-        return unit.length() ? property.type + "_" + unit : property.type;
+        return prefix + (unit.length() ? property.type + "_" + unit : property.type);
     }
-    return key;
+    return prefix + key;
 }
 
 // One row per record: time_s (seconds since START), one column per value, marker.
