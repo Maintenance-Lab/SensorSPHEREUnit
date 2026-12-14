@@ -105,17 +105,23 @@ At startup the Core2 presents three operating modes:
 
 The mode menu is shown after every boot. SensorSPHERE connection and idle screens provide a `C` button route back to the menu; reboot to leave the mode while an online measurement is controlled by the Portal.
 
-Field Logger requires a FAT32 microSD card. Tap the sensor name to select one detected sensor and tap the rate to choose 1, 5, 10, 20, 50, or 100 Hz. Each session is stored as `/dataN.csv`, a plain comma-separated table with one row per sample, for example:
+Field Logger requires a FAT32 microSD card. Tap the sensor name to select one detected sensor and tap the rate to choose 1, 5, 10, 20, 50, or 100 Hz. Each session is stored as a plain comma-separated table with one row per sample. IMU files carry the exact sensor in the file name and in every column name: `/dataN_MPU6886_int.csv` (Core2 internal MPU6886), `/dataN_MPU6886_ext.csv` (MPU6886 on Port A) or `/dataN_BMI270.csv`. Other sensors use `/dataN.csv`. N is one higher than any `dataN` file already on the card. For example:
 
 ```csv
-time_s,acceleration_x_g,acceleration_y_g,acceleration_z_g,gyroscope_x_dps,gyroscope_y_dps,gyroscope_z_dps,tmp,marker
-0.010,0.012,-0.004,1.002,0.31,-0.12,0.06,31.2,
-0.020,0.011,-0.003,1.001,0.30,-0.10,0.07,31.2,1
+time_s,MPU6886_int_acceleration_x_g,MPU6886_int_acceleration_y_g,MPU6886_int_acceleration_z_g,MPU6886_int_gyroscope_x_dps,MPU6886_int_gyroscope_y_dps,MPU6886_int_gyroscope_z_dps,MPU6886_int_temperature_C,marker
+0.010,0.012000,-0.004000,1.002000,0.310000,-0.120000,0.060000,31.200000,
+0.020,0.011000,-0.003000,1.001000,0.300000,-0.100000,0.070000,31.200000,1
 ```
 
-`time_s` is the time since START in seconds. Each active channel gets its own column, named after the measurement and its unit. Tapping MARK puts a running marker number (1, 2, 3, …) in the `marker` column of the next sample. Numbers use a dot as decimal separator; in Excel with a comma-decimal locale, import the file via Data → From Text/CSV. Stop the session from the screen before removing the card so the final batch is flushed.
+`time_s` is the moment of the read, in seconds since the sampling grid started (just after the RECORDING screen appears). Each active channel gets its own column, named after the measurement and its unit. Tapping MARK puts a running marker number (1, 2, 3, …) in the `marker` column of the next sample. Numbers use a dot as decimal separator; in Excel with a comma-decimal locale, import the file via Data → From Text/CSV. The file stays open during the session and is synced to the card every 2 s; stop the session from the screen before removing the card so the last rows are written.
 
-The displayed sample rate is the requested acquisition rate for the selected sensor. Actual maximum throughput depends on the attached sensor and SD-card write latency.
+**MPU6886 (internal or Port A) at 5–100 Hz** uses the chip's own sample buffer (FIFO). The chip samples at exactly the chosen rate on its own clock and stores up to 36 samples; the logger collects all of them, so a busy moment (screen, SD card) loses nothing. `time_s` is evenly spaced: it is computed from the sample number and a running fit of the chip's real sample period, so a chip clock that runs slightly fast or slow does not drift. When recording starts the logger checks that the buffered samples match the chip's live registers; if not, it falls back to direct reads. The SESSION SAVED screen shows **Lost samples** (only after a buffer overflow, e.g. an SD card hanging for more than ~0.35 s at 100 Hz).
+
+**Other sensors** (and the MPU6886 at 1 Hz) are read directly on a fixed grid. If the logger falls behind by a whole slot it skips that slot instead of reading the sensor twice in a row, so a late slot shows as a gap in `time_s`, never as a duplicate row; the SESSION SAVED screen shows **Missed slots**. Both screens also show the worst lateness in ms.
+
+While recording, only what changed is repainted (the timer digits that changed and the record count): twice a second for the buffered MPU6886 and for rates up to 50 Hz, once a second for direct reads at 100 Hz. Updates never coincide with the 2 s card sync and stop while the screen is off. MARK lights up amber with the marker number for 0.6 s and the last marker stays visible as "Mark N"; STOP shows "SAVING..." immediately. IMU and microphone sessions run the CPU at 240 MHz (also while the screen is off); ENV III and TOF sessions run at 80 MHz to save battery.
+
+For long high-rate sessions, format the card as FAT32 with 64 KB clusters (allocation unit size): the card then has to reserve new space for the file half as often.
 
 The built-in microphone reports estimated RMS and peak sound levels in dB SPL using 44.1 kHz audio and the SPM1423 nominal sensitivity of approximately `-26 dBFS at 94 dB SPL`. The result is useful for workshop comparisons, but it is unweighted and individual devices require calibration against a sound-level meter for measurement-grade accuracy. Its maximum field-logging rate is 20 Hz so each reading has a stable audio window.
 

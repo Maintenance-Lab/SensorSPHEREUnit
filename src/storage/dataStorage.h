@@ -19,8 +19,16 @@ class DataStorage {
   public:
     static void Initialize(uint32_t publishInterval, DataStorageType storageType);
     // Field logging: records are written to SD as a plain CSV table (one row per
-    // sample). The properties are used to give the columns readable names.
-    static bool beginLocalSession(const std::vector<Property>& properties);
+    // sample). The properties give the columns readable names; a non-empty tag
+    // (exact sensor, e.g. "MPU6886_int") goes into the file name and every
+    // column name. The file stays open for the whole session.
+    static bool beginLocalSession(const std::vector<Property>& properties, const String& tag, uint32_t sampleRateHz);
+    // Time origin for time_s; call when the first sample slot starts.
+    // Card syncs then follow at +2, +4, +6 ... s from this moment.
+    static void setSessionStart(uint32_t startedAtMs) { s_sessionStart = s_lastSync = startedAtMs; }
+    // Periodic card sync while recording. Call right after a sample so the
+    // (10-30 ms) sync uses the gap before the next one.
+    static void serviceLocalSession();
     static bool endLocalSession();
     static bool flush();
     static bool addMarker();
@@ -52,6 +60,13 @@ class DataStorage {
     static String batchToCsv();
     static String columnLabel(const String& key);
 
+    static bool openLocalFile(const char* mode);
+
+    static fs::File s_localFile;
+    static String s_fieldTag;
+    static uint32_t s_lastSync;
+    static uint32_t s_lastWriteFailure;
+    static bool s_writeFailed;
     static std::vector<Property> s_sessionProperties;
     static std::vector<String> s_csvColumns; // measurement keys, in column order
     static bool s_csvHeaderWritten;
